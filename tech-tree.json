@@ -1,7 +1,7 @@
 {
  "name": "RTX 3070 tech tree",
- "version": "1.5.12",
- "updated": "2026-10-31",
+ "version": "1.5.24",
+ "updated": "2026-11-01",
  "scope": "Get the most real work from one RTX 3070 8 GB (LHR included) for local LLMs and agent work.",
  "results_dir": "results/",
  "status_values": {
@@ -48,9 +48,10 @@
  "measurement_rules": [
   "State n for every number. llama-bench uses -r 5 and 3 reps where possible.",
   "Label warm or cold. All results in v1.3.0 are warm.",
-  "Keep the display on the integrated GPU for A/B runs, or label the confound.",
+  "Keep the display off the RTX card for A/B runs, or label the confound.",
   "Report pass rates with 95% confidence intervals.",
-  "A target is a goal, not a result."
+  "A target is a goal, not a result.",
+  "Feature benches for config tiers run on the C1-9B base (Qwen3.5-9B Q4_K_M, 1 slot)."
  ],
  "baseline": {
   "label": "unlocked agent bench, partial offload, warm",
@@ -94,7 +95,7 @@
     "adds": "Starting point: the 8B model with part of its layers in system RAM.",
     "confirm_node": "c0-rerun",
     "config_file": "configs/C0.json",
-    "status": "measured on dev set; held-out anchor queued",
+    "status": "measured on dev set; held-out anchor measured (locked mode, c0-rerun): 10 of 72",
     "heldout_result": null
    },
    {
@@ -103,16 +104,16 @@
     "adds": "All layers on the card, flash attention, 8-bit KV cache, context sized to the jobs.",
     "confirm_node": "c1-anchor",
     "config_file": "configs/C1.json",
-    "status": "measured on dev set; held-out anchor queued",
+    "status": "base model Qwen3.5-9B Q4_K_M (C1-9B), C1 settings unchanged: beats the 8B C1 on the held-out set, 46 of 72 against 18 of 72 (locked mode, McNemar p below 0.0001). C1 (8B) is superseded and kept as history",
     "heldout_result": null
    },
    {
     "tier": "C2",
     "name": "Agent loop and sampling fixes",
-    "adds": "C1 plus the loop-guard result and the winning sampler arm.",
+    "adds": "C1 plus the sampler-b arm. The loop guard is not applied, because its result was negative.",
     "confirm_node": "c2-confirm",
     "config_file": null,
-    "status": "TBD",
+    "status": "not confirmed: does not beat C1",
     "heldout_result": null
    },
    {
@@ -121,25 +122,25 @@
     "adds": "C2 plus bounded thinking for the planner role, if it wins.",
     "confirm_node": "agent-stack",
     "config_file": null,
-    "status": "TBD",
+    "status": "not formed",
     "heldout_result": null
    },
    {
     "tier": "C4",
     "name": "Decode speed and concurrency",
-    "adds": "C3 plus speculative decoding and parallel slots, if they win.",
+    "adds": "C1-9B plus 4 parallel slots (n-gram speculative decoding lost).",
     "confirm_node": "c4-confirm",
     "config_file": null,
-    "status": "TBD",
+    "status": "not formed: C1-9B plus 4 slots ties the 1-slot 9B confirm run on pass rate (46 of 72 each) and does not show non-inferiority (paired CI low end -10.9 points, bar -5). 2.08x passes per hour. The 4-slot setting is a measured throughput setting, not a tier",
     "heldout_result": null
    },
    {
     "tier": "C5",
     "name": "Model or quant upgrade",
-    "adds": "C4 on a better quant or a newer small model, picked with the fit map.",
+    "adds": "A model or quant upgrade on the 1-slot C1-9B. None is formed: the model upgrade already landed in C1, and the quant choice was not adopted.",
     "confirm_node": "c5-confirm",
     "config_file": null,
-    "status": "TBD",
+    "status": "not formed: no candidate differs from C1-9B. The model upgrade already landed in C1 (Qwen3.5-9B Q4_K_M), and the quant choice was not adopted. Reopens only if a candidate measured on the 9B base beats C1-9B passes per hour under the fit limit (peak VRAM under 7726 MiB)",
     "heldout_result": null
    },
    {
@@ -148,7 +149,7 @@
     "adds": "A 35B-total, 3B-active MoE model with experts in system RAM.",
     "confirm_node": "c6-confirm",
     "config_file": null,
-    "status": "TBD",
+    "status": "parked: rests on the MoE expert offload node, which is not adopted. Reopens only if a full n=36 locked MoE bench beats C1-9B passes per hour under 7726 MiB peak",
     "heldout_result": null
    },
    {
@@ -259,7 +260,7 @@
     }
    ],
    "confounds": [
-    "The desktop display moved from the RTX card to the integrated GPU between the locked and unlocked sessions. This frees VRAM and idles the card."
+    "The desktop display moved off the RTX card between the locked and unlocked sessions. This frees VRAM and idles the card."
    ],
    "safety_notes": [
     "Read-only queries only. Do not change the power limit or clocks."
@@ -465,7 +466,7 @@
     "unlock-fp32acc"
    ],
    "unlocks": [],
-   "test": "A locked cold boot with the display on the integrated GPU. Run the same llama-bench, GEMM, fa-off and agent bench as the unlocked arm.",
+   "test": "A locked cold boot with the display off the RTX card. Run the same llama-bench, GEMM, fa-off and agent bench as the unlocked arm.",
    "metric": "Delta per metric, locked vs unlocked, same display state.",
    "target": "Target: every unlock claim has a same-display locked baseline.",
    "status": "needs_owner",
@@ -705,7 +706,7 @@
    "confounds": [
     "The gain is in throughput (passes per hour and tok/s). The pass-rate gain is not proven: 6 of 36 and 3 of 36 have overlapping 95% intervals.",
     "Two earlier attempts are discarded. A 14-run partial run stopped for a pause. A full 36-run run had the desktop display on the 3070. Its figures are for reference only.",
-    "Idle VRAM residual: 321 MiB on the card with no process listed, the display on the integrated GPU and no lab process. The baseline idle value was 0 MiB.",
+    "Idle VRAM residual: 321 MiB on the card with no process listed, the display off the RTX card and no lab process. The baseline idle value was 0 MiB.",
     "The WSL2 memory cap is now 24 GB (WSL2 reports 23 GiB). The baseline ran at the default cap.",
     "Context is 16384. The discarded partial run used 8192.",
     "The prior values are from before this node. They are not its result."
@@ -734,17 +735,68 @@
    "test": "Qwen3-8B at Q4_K_M, Q5_K_M, Q6_K and Q8_0, Qwen3.5-9B Q4_K_M, a 4B-class and a 14B-class Q4_K_M, all layers on the GPU, FA on. For each KV pair (f16, q8_0, q4_0), find the largest ctx that loads and serves a 512-token prompt. Record peak VRAM and llama-bench pp512/tg128 (n=3).",
    "metric": "Max ctx, VRAM MiB, pp512 and tg128 tok/s.",
    "target": "Target: a table of every model, quant and KV pair with its max ctx, peak VRAM and speed.",
-   "status": "queued",
-   "result": null,
+   "status": "measured",
+   "result": [
+    {
+     "metric": "settings",
+     "value": "llama.cpp build 11734, -ngl 99, FA on. Max ctx = largest ctx (1024 steps) that loads and serves a 512-token prompt with VRAM peak at most total - 128 MiB. pp512 / tg128 from llama-bench, n=3. Display off the 3070. Warm. One model at a time. No agent bench",
+     "source": "results/fit-map.md"
+    },
+    {
+     "metric": "Qwen3-8B Q4_K_M",
+     "value": "max ctx 65536 for KV f16, q8_0 and q4_0. tg128 68.25 / 66.14 / 65.92 tok/s, pp512 2763.44 / 2705.79 / 2732.07 tok/s (f16 / q8_0 / q4_0)",
+     "source": "results/fit-map.md"
+    },
+    {
+     "metric": "Qwen3-8B Q5_K_M",
+     "value": "max ctx 40960 for all KV types. tg128 60.83 / 60.34 / 59.94 tok/s, pp512 2743.26 / 2720.79 / 2658.11 tok/s (f16 / q8_0 / q4_0)",
+     "source": "results/fit-map.md"
+    },
+    {
+     "metric": "Qwen3-8B Q6_K",
+     "value": "max ctx 40960 for all KV types. tg128 54.84 / 53.36 / 53.19 tok/s, pp512 2627.66 / 2540.18 / 2547.54 tok/s (f16 / q8_0 / q4_0)",
+     "source": "results/fit-map.md"
+    },
+    {
+     "metric": "Qwen3.5-9B Q4_K_M",
+     "value": "max ctx 262144 for all KV types. tg128 58.86 / 58.57 / 59.56 tok/s, pp512 2538.94 / 2535.54 / 2583.61 tok/s (f16 / q8_0 / q4_0)",
+     "source": "results/fit-map.md"
+    },
+    {
+     "metric": "Qwen3-4B Q4_K_M",
+     "value": "max ctx 40960 for all KV types. tg128 106.37 / 102.09 / 102.0 tok/s, pp512 4430.2 / 4193.1 / 4273.65 tok/s (f16 / q8_0 / q4_0)",
+     "source": "results/fit-map.md"
+    },
+    {
+     "metric": "KV cache type",
+     "value": "f16, q8_0 and q4_0 change speed by a small amount only, for each model in the fit table",
+     "source": "results/fit-map.md"
+    },
+    {
+     "metric": "excluded (confound): Qwen3-8B Q8_0 and Qwen3-14B Q4_K_M",
+     "value": "Loads and serves with VRAM spill (not verified), not a clean fit. Speed collapses at full offload: 8B Q8_0 tg128 14.34 / 12.38 / 12.2 tok/s; 14B Q4_K_M tg128 5.7 / 5.79 / 5.83 tok/s (f16 / q8_0 / q4_0). Not in the fit table and not used for best-config picks",
+     "source": "results/fit-map.md"
+    },
+    {
+     "metric": "8B model file check",
+     "value": "Header-only diff, tensor data identical: 2 bytes differ, in the header; 0 of 399 tensors differ. On-disk sha256 9180c8dd0cf75900c078c76809cef17177f8f755617f4799dfaa57e3e8d9fc01; repo sha256 d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785. pp512 2698.57 against 2691.03 tok/s and tg128 65.34 against 65.39 tok/s (on-disk against repo, n=3), within the spread. The earlier 8B baseline stands",
+     "source": "results/fit-map.md"
+    }
+   ],
    "confounds": [
     "The display must be off the card, or the free VRAM is lower. Label it.",
     "Label: fit-map speeds (pp512, tg128) are measured at llama-bench's short context (512-token prompt, 128 generated tokens), not at the largest context that fits. Speed at the max context is lower.",
-    "Label: the on-disk lab Qwen3-8B Q4_K_M has the repo file's size (5027783488 bytes) but not its sha256 (on-disk begins 9180c8dd, Qwen/Qwen3-8B-GGUF begins d98cdcbd). Check pending: fit-map benches the on-disk copy and the repo copy under identical settings; if they differ, the chain holds after fit-map for review before earlier 8B results are relied on.",
-    "Method: report prefill and decode from the server per-request timings (server.log print_timing), not tokens over request wall time. The tokbench figures (prefill 442 tok/s at 2k and 1844 at 6k; decode 54.2 at 2k) folded decode or time to first token into the rate. Server per-request timings at full offload: about 2k context, n=47: prefill median 2889 tok/s, decode median 63.90 tok/s (p10 to p90 63.71 to 64.15); about 6k context, n=20: prefill 2749, decode 57.66; agent requests: decode 61.53 (lab-reported, source: results/prefill-correction.md)."
+    "Method: report prefill and decode from the server per-request timings (server.log print_timing), not tokens over request wall time. The tokbench figures (prefill 442 tok/s at 2k and 1844 at 6k; decode 54.2 at 2k) folded decode or time to first token into the rate. Server per-request timings at full offload: about 2k context, n=47: prefill median 2889 tok/s, decode median 63.90 tok/s (p10 to p90 63.71 to 64.15); about 6k context, n=20: prefill 2749, decode 57.66; agent requests: decode 61.53 (lab-reported, source: results/prefill-correction.md).",
+    "Confound: the max-ctx figures for Qwen3-8B Q8_0 and Qwen3-14B Q4_K_M are 'loads and serves with VRAM spill (unverified), not a clean fit'. They are not in the fit table and are not used for best-config picks.",
+    "No agent bench: the fit map gives fit and speed only, not pass rate.",
+    "Disk floor: the node ran one model at a time (fetch, measure, delete, then the next) to stay above the 20 GiB free-space floor. Removal of the 14B model file after its run was the planned step. The MTP model file is kept.",
+    "Label: header-only diff, tensor data identical. The on-disk Qwen3-8B Q4_K_M (sha256 9180c8dd0cf75900c078c76809cef17177f8f755617f4799dfaa57e3e8d9fc01) differs from the repo copy (sha256 d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785) by 2 header bytes only; 0 of 399 tensors differ and speeds match within the spread. The earlier 8B baseline stands."
    ],
    "safety_notes": [
     "No power or clock changes."
-   ]
+   ],
+   "public_note": "Measured (full offload, FA on, n=3, display off the 3070, no agent bench). Speeds are at a 512-token prompt and 128 generated tokens, not at max ctx. Qwen3-8B Q4_K_M fits 65536 ctx at 68.25 tok/s decode and 2763.44 tok/s prefill (KV f16). Qwen3-8B Q5_K_M and Q6_K fit 40960 ctx at 60.83 and 54.84 tok/s decode. Qwen3.5-9B Q4_K_M fits 262144 ctx at 58.86 tok/s decode. Qwen3-4B Q4_K_M decodes at 106.37 tok/s at 40960 ctx. The KV type (f16, q8_0, q4_0) changes speed by a small amount only. Confound: Qwen3-8B Q8_0 (14.34 tok/s decode) and Qwen3-14B Q4_K_M (5.7 tok/s decode) load and serve with VRAM spill (not verified). This is not a clean fit, so they are not in the fit table. The on-disk 8B file has a header-only diff from the repo copy, and its tensor data is identical, so the earlier 8B baseline stands. The best configs do not change",
+   "verdict": "measured: fit table done; 8B Q8_0 and 14B Q4_K_M excluded (VRAM spill, unverified); no change to the best configs"
   },
   {
    "id": "offload-curve",
@@ -760,14 +812,49 @@
    "test": "llama-bench pp512/tg128 for Qwen3-8B Q4_K_M at -ngl 0, 8, 16, 24, 30 and all layers, ctx 4096, n=3. Then a 14B-class model up to the most layers that fit. Log VRAM and board power.",
    "metric": "pp512 and tg128 tok/s per -ngl, VRAM MiB, board W.",
    "target": "Target: a speed curve per model from -ngl 0 to all layers.",
-   "status": "queued",
-   "result": null,
+   "status": "measured",
+   "result": [
+    {
+     "metric": "settings",
+     "value": "llama-bench, KV q8_0, FA on, n=3 (mean +- sd). ctx 4096 = depth 3584 + pp512; tg128 after 3584 tokens. Display off the 3070. Warm, except Qwen3-8B at -ngl 0 (cold)",
+     "source": "results/offload-curve.md"
+    },
+    {
+     "metric": "Qwen3-8B Q4_K_M, all layers on the GPU",
+     "value": "pp512 @4096 2327.44 +- 40.96 tok/s, tg128 @4096 59.9 +- 1.74 tok/s, VRAM peak 5713 MiB, board 140.7 W mean / 201.6 W peak",
+     "source": "results/offload-curve.md"
+    },
+    {
+     "metric": "Qwen3-8B Q4_K_M, -ngl 0 / 8 / 16 / 24 / 30",
+     "value": "tg128 @4096: 4.06 / 4.66 / 5.3 / 10.02 / 16.09 tok/s; pp512 @4096: 375.95 / 420.32 / 547.4 / 1001.34 / 1296.79 tok/s",
+     "source": "results/offload-curve.md"
+    },
+    {
+     "metric": "Qwen3-14B Q4_K_M, -ngl 32 (best pp512 @4096)",
+     "value": "pp512 @4096 490.33 +- 15.71 tok/s, tg128 @4096 9.36 +- 0.12 tok/s, VRAM peak 7674 MiB",
+     "source": "results/offload-curve.md"
+    },
+    {
+     "metric": "Qwen3-14B Q4_K_M, -ngl 0 / 8 / 16 / 24 / 30",
+     "value": "tg128 @4096: 2.68 / 2.82 / 3.96 / 5.05 / 8.12 tok/s; pp512 @4096: 219.28 / 241.49 / 291.02 / 362.13 / 442.04 tok/s",
+     "source": "results/offload-curve.md"
+    },
+    {
+     "metric": "Qwen3-14B Q4_K_M, -ngl 36 and all layers (collapse)",
+     "value": "-ngl 36: pp512 @4096 46.65 tok/s, tg128 @4096 10.63 tok/s, VRAM peak 7842 MiB. All layers: pp512 @4096 61.68 tok/s, tg128 @4096 2.06 tok/s, VRAM peak 7821 MiB",
+     "source": "results/offload-curve.md"
+    }
+   ],
    "confounds": [
-    "System RAM speed and CPU threads set the slow end of the curve."
+    "System RAM speed and CPU threads set the slow end of the curve.",
+    "Qwen3-14B Q4_K_M collapses at -ngl 36 (prefill) and at all layers (prefill and decode). The likely cause is VRAM spill to system memory. This cause is not verified.",
+    "At -ngl 36, the 14B tg128 @4096 (10.63 tok/s) is higher than at -ngl 32 (9.36 tok/s), but pp512 @4096 falls to 46.65 tok/s. -ngl 32 is the best balanced point at ctx 4096."
    ],
    "safety_notes": [
     "No power or clock changes."
-   ]
+   ],
+   "public_note": "Measured (llama-bench, KV q8_0, FA on, ctx 4096, n=3, display off the 3070). Qwen3-8B Q4_K_M with all layers on the GPU: 2327.44 tok/s prefill, 59.9 tok/s decode, 5713 MiB peak VRAM. With 0 layers on the GPU, decode is 4.06 tok/s. Qwen3-14B Q4_K_M is best at 32 layers: 490.33 tok/s prefill, 9.36 tok/s decode, 7674 MiB. At 36 layers, prefill falls to 46.65 tok/s. With all layers, prefill is 61.68 tok/s and decode is 2.06 tok/s. The likely cause is VRAM spill (not verified)",
+   "verdict": "measured: speed curve per model; 8B is fastest at full offload; 14B Q4_K_M is best at -ngl 32 and collapses above that (likely VRAM spill, unverified)"
   },
   {
    "id": "quant-choice",
@@ -776,7 +863,8 @@
    "goal": "Find the weight quant with the best passes per hour that fits at full offload.",
    "prereqs": [
     "full-offload",
-    "fit-map"
+    "fit-map",
+    "c4-confirm"
    ],
    "unlocks": [
     "c5-confirm"
@@ -784,12 +872,38 @@
    "test": "Other weight quants of the same model that fit at full offload. llama-bench, then the 36-run agent bench.",
    "metric": "Pass rate, passes per hour, decode tok/s, VRAM headroom.",
    "target": "Target: pick the quant with the most passes per hour. No out-of-memory errors.",
-   "status": "queued",
-   "result": null,
-   "confounds": [
-    "A larger quant cuts the room for KV cache and parallel slots."
+   "status": "measured",
+   "result": [
+    {
+     "metric": "36-run core bench per arm, Qwen3-8B IQ4_XS",
+     "value": "5 of 36 passes (95% CI 6.1% to 28.7%), 7.03 passes per hour, median output 39.82 tok/s, 1.66 board Wh per task, 11.97 Wh per pass",
+     "source": "results/quant-choice.md"
+    },
+    {
+     "metric": "36-run core bench per arm, Qwen3-8B Q5_K_M",
+     "value": "7 of 36 passes (95% CI 9.8% to 35.0%), 8.00 passes per hour, median output 35.17 tok/s, 2.30 board Wh per task",
+     "source": "results/quant-choice.md"
+    },
+    {
+     "metric": "llama-bench (-ngl 99, FA on, q8_0 KV, n=3): pp512 / pp4096 / tg128 tok/s, VRAM peak",
+     "value": "Q4_K_M 2855.86 / 2849.9 / 66.75, 5526 MiB. IQ4_XS 2938.9 / 2994.52 / 53.45, 5173 MiB. Q5_K_M 2794.63 / 2759.04 / 62.7, 6237 MiB",
+     "source": "results/quant-choice.md"
+    },
+    {
+     "metric": "verdict",
+     "value": "Not adopted. Both arms are below the locked best config (sampler-b, 14.77 passes per hour). C1-9B stays on Q4_K_M",
+     "source": "results/quant-choice.md"
+    }
    ],
-   "safety_notes": []
+   "confounds": [
+    "A larger quant cuts the room for KV cache and parallel slots.",
+    "Both arms ran on Qwen3-8B, not on the 1-slot C1-9B base. The result does not apply to C5. C1-9B stays on Q4_K_M.",
+    "The baseline is the locked best config (sampler-b, 14.77 passes per hour, 8 of 36).",
+    "Warm runs."
+   ],
+   "safety_notes": [],
+   "public_note": "Measured, not adopted (locked mode, 36 core runs per arm). Qwen3-8B IQ4_XS gave 5 of 36 passes, 7.03 passes per hour and 39.8 tok/s median output. Q5_K_M gave 7 of 36 passes, 8.00 passes per hour and 35.2 tok/s. Both are below the locked best config (sampler-b, 14.77 passes per hour). Confound: both arms ran on Qwen3-8B, not on the 1-slot C1-9B base, so the result does not apply to C5. C1-9B stays on Q4_K_M",
+   "verdict": "not adopted: IQ4_XS 5/36 7.03 passes/h, Q5_K_M 7/36 8.00 passes/h; below locked sampler-b 14.77; ran on Qwen3-8B, does not apply to C5"
   },
   {
    "id": "spec-ngram",
@@ -806,10 +920,45 @@
    "test": "Speculative decoding with no draft model. Token bench and 36-run agent bench.",
    "metric": "Agent decode tok/s, draft acceptance rate, pass rate, Wh per pass.",
    "target": "Target: agent decode at least 1.3x with the same pass rate.",
-   "status": "queued",
-   "result": null,
-   "confounds": [],
-   "safety_notes": []
+   "status": "measured",
+   "result": [
+    {
+     "metric": "36-run core bench (locked mode, n-gram simple speculative decoding)",
+     "value": "5 of 36 passes (95% CI 6.1-28.7%), 7.94 passes per hour, against 6 of 36 and 14.54 passes per hour on the base",
+     "source": "results/spec-ngram.md"
+    },
+    {
+     "metric": "agent decode",
+     "value": "36.4 tok/s against 57.5 tok/s on the base (0.63x; target 1.3x)",
+     "source": "results/spec-ngram.md"
+    },
+    {
+     "metric": "draft acceptance",
+     "value": "0.36",
+     "source": "results/spec-ngram.md"
+    },
+    {
+     "metric": "truncated tool calls",
+     "value": "89, against 9 on the base",
+     "source": "results/spec-ngram.md"
+    },
+    {
+     "metric": "energy",
+     "value": "1.38 board Wh per task",
+     "source": "results/spec-ngram.md"
+    },
+    {
+     "metric": "verdict",
+     "value": "Not a gain. Measured negative",
+     "source": "results/spec-ngram.md"
+    }
+   ],
+   "confounds": [
+    "The base row is the unlocked full-offload bench, not a locked base. This node ran in locked mode, so the comparison is indicative only."
+   ],
+   "safety_notes": [],
+   "public_note": "Measured negative (locked mode): 5 of 36 passes (95% CI 6.1% to 28.7%) and 7.94 passes per hour, against 6 of 36 and 14.54 on the base. Decode is 36.4 against 57.5 tok/s (0.63x; the target was 1.3x). Draft acceptance is 0.36, and truncated tool calls went from 9 to 89. Confound: the base is the unlocked full-offload bench",
+   "verdict": "negative: decode 0.63x of the base (target 1.3x), 5 of 36 against 6 of 36 passes"
   },
   {
    "id": "spec-draft",
@@ -829,7 +978,8 @@
     "The draft model takes VRAM from the KV cache.",
     "Draft model: Qwen/Qwen3-0.6B-GGUF Q8_0, revision 23749fef, sha256 9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031."
    ],
-   "safety_notes": []
+   "safety_notes": [],
+   "public_note": "Requeued after a launcher change. The partial run was discarded. Not measured"
   },
   {
    "id": "dense-newer",
@@ -841,17 +991,51 @@
     "fit-map"
    ],
    "unlocks": [
-    "c5-confirm"
+    "c5-confirm",
+    "dense9b-confirm"
    ],
    "test": "A newer small model at full offload. Check its chat and tool-call template. llama-bench, then the 36-run agent bench.",
    "metric": "Pass rate, decode tok/s, prefill tok/s.",
    "target": "Target: at least 10 of 36 passes at 40 tok/s or more.",
-   "status": "queued",
-   "result": null,
-   "confounds": [
-    "A newer architecture may lack a fast CUDA path in this llama.cpp build."
+   "status": "measured",
+   "result": [
+    {
+     "metric": "36-run core bench, Qwen3.5-9B Q4_K_M",
+     "value": "16 of 36 passes (95% CI 29.5% to 60.4%), 23.17 passes per hour, median output 36.73 tok/s, 1.62 board Wh per task, 3.65 board Wh per pass",
+     "source": "results/dense-newer.md"
+    },
+    {
+     "metric": "baseline row in the same file (Qwen3-8B Q4_K_M)",
+     "value": "6 of 36 passes (95% CI 7.9% to 31.9%), 14.54 passes per hour, 57.54 tok/s, 2.33 Wh per task, 13.97 Wh per pass",
+     "source": "results/dense-newer.md"
+    },
+    {
+     "metric": "agent errors (9B against baseline)",
+     "value": "tool error share 0.19 against 0.40, edit-error rate 0.15 against 0.47, calls not run for truncation 2 against 9, median wall 42.99 s against 18.39 s",
+     "source": "results/dense-newer.md"
+    },
+    {
+     "metric": "llama-bench (n=3, KV q8_0, FA on)",
+     "value": "pp512 2527.65 tok/s, pp4096 2723.5 tok/s, tg128 55.53 tok/s, peak VRAM 5968 MiB; server VRAM 5788 loaded / 5797 peak MiB, 2395 MiB headroom, tool-call smoke test ok",
+     "source": "results/dense-newer.md"
+    },
+    {
+     "metric": "verdict",
+     "value": "Indicative, not adopted. 23.17 passes per hour is above the locked best (14.77) but unpaired, n=36 and a model swap. best.json and the best configs do not change. dense9b-confirm tests it on the held-out set",
+     "source": "results/dense-newer.md"
+    }
    ],
-   "safety_notes": []
+   "confounds": [
+    "A newer architecture may lack a fast CUDA path in this llama.cpp build.",
+    "Unpaired: the 9B and the baseline ran as separate benches, not paired on the same runs.",
+    "n=36 only. The intervals are wide.",
+    "Model swap: the server model changes, so this is not a change to the C1 config. best.json and the best configs do not change.",
+    "Target met (at least 10 of 36 passes) but decode is 36.73 tok/s, below the 40 tok/s in the target.",
+    "Confirmed by dense9b-confirm on the held-out set (paired, n=72)."
+   ],
+   "safety_notes": [],
+   "public_note": "Measured, indicative, not adopted. A newer 9B dense model (Qwen3.5-9B Q4_K_M) gave 16 of 36 passes (95% CI 29.5% to 60.4%) and 23.17 passes per hour, against 14.77 for the locked best config. Median output is 36.73 tok/s, board energy is 1.62 Wh per task, and the tool error share is 0.19 against 0.40. Confounds: unpaired, n=36, and a model swap. The best configs do not change. A held-out confirm (dense9b-confirm) tests it. Confirmed by dense9b-confirm: on the held-out set, paired, the 9B gave 46 of 72 against 18 of 72 for the 8B",
+   "verdict": "confirmed by dense9b-confirm (46 of 72 against 18 of 72 on the held-out set); best.json unchanged (server model swap)"
   },
   {
    "id": "moe-offload",
@@ -873,18 +1057,54 @@
    "test": "A 35B-total, 3B-active MoE model with part of its experts in system RAM. A speed sweep, a context fit check, then the 36-run agent bench. Restore and verify the 8B config after. Also a -ub/-b batch sweep against the expert offload count on the same 35B file as the Strata replicate. Also q8_0 and q4_0 KV cache arms on the larger 35B quant.",
    "metric": "Speed per expert-offload setting (pp512, pp4096, tg128) with RAM and VRAM peaks. Agent bench: passes per hour, pass rate, median output tok/s, board Wh per task and per pass, RAM minimum, swap use, truncations per role.",
    "target": "Target: at least 10 of 36 passes and agent decode at least 18 tok/s. A win does not replace the best config, because the model changes.",
-   "status": "queued",
-   "result": null,
+   "status": "measured",
+   "result": [
+    {
+     "metric": "36-run core bench (LOCKED, UD-IQ4_XS, --n-cpu-moe 30)",
+     "value": "12 passes in 13 completed runs, 27.48 passes per hour, median output 18.20 tok/s, 1.37 board Wh per task, 1.48 Wh per pass, tool error share 0.13, median wall 101.23 s",
+     "source": "results/moe-offload.md"
+    },
+    {
+     "metric": "base row in the same file (base-locked)",
+     "value": "4 of 36 passes, 4.05 passes per hour, 35.06 tok/s, 2.31 Wh per task",
+     "source": "results/moe-offload.md"
+    },
+    {
+     "metric": "llama-bench sweep (UD-IQ4_XS, -ngl 99, FA on, q8_0 KV): pp512 / pp4096 / tg128 tok/s, peak VRAM",
+     "value": "--n-cpu-moe 24: 77.59 / 69.26 / 13.66, 7800 MiB, over the VRAM line, not a fit. --n-cpu-moe 27: 403.57 / 427.14 / 23.19, 7887 MiB, over the VRAM line, not a fit. --n-cpu-moe 30: 398.72 / 414.59 / 22.21, 6803 MiB, fits; the pick (VRAM peak at or under 7600 MiB)",
+     "source": "results/moe-offload.md"
+    },
+    {
+     "metric": "8K point, UD-IQ4_XS at --n-cpu-moe 30 (official 8K result, LOCKED)",
+     "value": "Not a fit (VRAM over the line): 8230-token prompts, n = 3. Prefill 310.0, 311.4, 292.6 tok/s (median 310.0); decode median 20.0 tok/s; peak 7775 MiB, 49 MiB over 7726",
+     "source": "results/moe-offload-8k-iq4.md"
+    },
+    {
+     "metric": "8K point, UD-Q4_K_XL (other file, not comparable with the sweep)",
+     "value": "--n-cpu-moe 34: 237.1 tok/s prefill, 23.2 tok/s decode, peak 7502 MiB. Below the 300 tok/s prefill bar; under the VRAM line",
+     "source": "results/moe-offload.md"
+    },
+    {
+     "metric": "verdict",
+     "value": "Indicative, not adopted: behind C1-9B (27.48 against 44.92 passes per hour, 18.2 against 37.33 tok/s decode). Parked",
+     "source": "results/moe-offload.md"
+    }
+   ],
    "confounds": [
     "CPU-side experts compete with build and test jobs for the CPU.",
-    "Public speed reports come from other machines with different RAM."
+    "Public speed reports come from other machines with different RAM.",
+    "Only 13 of 36 core-bench runs completed, so this is not like-for-like with n=36 benches. Cause: the bench RAM guard tripped at 2017 MiB MemAvailable, below its 2048 MiB floor; 1 run stopped in progress and 22 never started; 0 timeouts, crashes or kills.",
+    "The two 8K rows use prompts of the same size and the same method, but the prompts are not byte-identical.",
+    "The UD-Q4_K_XL 8K row is another model file. It is not comparable with the UD-IQ4_XS sweep.",
+    "Model swap: best.json does not change."
    ],
    "safety_notes": [
     "Runs at a raised WSL2 memory cap. A WSL2 restart stops lab services.",
     "Do not reboot Windows for a WSL2 change.",
     "The node halts the chain if the 8B restore cannot be verified."
    ],
-   "public_note": "The WSL2 memory cap is now 24 GB (WSL2 reports 23 GiB)."
+   "public_note": "Measured, indicative, not adopted (locked mode). Qwen3.6-35B-A3B UD-IQ4_XS at --n-cpu-moe 30 gave 12 passes, 27.48 passes per hour, 18.20 tok/s decode and 1.37 board Wh per task. Only 13 of 36 runs completed (the bench RAM guard stopped the bench), so this is not like-for-like with n=36. It is behind C1-9B (44.92 passes per hour, 37.33 tok/s). The sweep pick is --n-cpu-moe 30 (6803 MiB peak); 24 and 27 are over the VRAM line. The 8K point on this file is over the VRAM line. The node is parked. It reopens only if a full n=36 locked bench beats C1-9B passes per hour under 7726 MiB peak. The earlier 8K partial result is discarded with the stalled run (launcher bug: -mmp 0 rejected, n-cpu-moe None)",
+   "verdict": "indicative, not adopted: 12 passes in 13 runs, 27.48 passes/h, 18.2 tok/s (LOCKED); behind C1-9B; parked"
   },
   {
    "id": "fp16-workloads",
@@ -1216,12 +1436,17 @@
    "test": "Thinking on for one role only, with a bounded budget, sent per request. Every other role stays thinking-off. 36-run core agent bench on the best config.",
    "metric": "Passes per hour, pass rate (overall and pm), board Wh per task, truncated tool calls and length stops per role (baseline 9 of 363 calls in the full-offload run: write 5, edit 4).",
    "target": "Keep only if passes per hour beat the base config. Report the pm pass rate and pm truncations separately.",
-   "status": "in_progress",
+   "status": "measured",
    "result": [
     {
      "metric": "baseline output-limit truncations, full-offload run (not this node's result)",
      "value": "9 of 363 tool calls (write 5, edit 4). The earlier count of 14 included 5 bash errors by a keyword match.",
      "source": "results/tool-call-format-errors.jsonl"
+    },
+    {
+     "metric": "lab chain result (36-run core bench)",
+     "value": "4 of 36 passes, 4.44 passes per hour, median output 35.76 tok/s, 2.11 board Wh per task, 1.111 loop events per run, edit-error rate per edit call 0.412 (35 of 85), bash non-zero 68 of 109 (secondary), output-limit truncations 17, tool error share 0.385, failures {'gofmt': 10, 'review': 6, 'build': 4, 'missing_output': 4, 'tests': 3, 'rubric': 2, 'tampered': 2, 'vet': 1}. Variant thinkpm-on-base. Truncations per role: ci 6 of 66, debugger 0 of 72, implementer 2 of 81, pm 0 of 17, reviewer 0 of 28, testwriter 9 of 48.",
+     "source": "results/thinking-budget.md"
     }
    ],
    "confounds": [
@@ -1347,12 +1572,21 @@
    "test": "Tier C3 on the 36-run bench and the held-out set against C2. Apply the tier pass criteria.",
    "metric": "Pass rate on the tuned set and on the held-out set, reported apart. Passes per hour, Wh per pass, peak VRAM MiB.",
    "target": "Target: meets the tier pass criteria against C2 on the held-out set.",
-   "status": "queued",
-   "result": null,
-   "confounds": [
-    "Tuning on 12 tasks can overfit them."
+   "status": "measured",
+   "result": [
+    {
+     "metric": "verdict",
+     "value": "Not formed: the only fix that helped, sampler-b, does not beat C1 as C2 (c2-confirm), and planner-only thinking is not a gain (thinking-budget). There is nothing to combine, so C3 is not formed. Not run",
+     "source": "results/c2-confirm.md"
+    }
    ],
-   "safety_notes": []
+   "confounds": [
+    "Tuning on 12 tasks can overfit them.",
+    "Retired as scoped (ruling): C3 is not formed. Examine it again only if a tier above C1 is confirmed or a new agent fix is a gain."
+   ],
+   "safety_notes": [],
+   "public_note": "Not formed: the only fix that helped, sampler-b, does not beat C1 as C2 (c2-confirm), and planner-only thinking is not a gain (thinking-budget). There is nothing to combine, so C3 is not formed. Not run",
+   "verdict": "not formed (retired as scoped: C2 does not beat C1 and thinking-budget is not a gain)"
   },
   {
    "id": "parallel-slots",
@@ -1371,15 +1605,47 @@
    "test": "Serve more than one request at once, with a fixed context per slot. A slot count runs only if the fit map shows its KV cache fits; otherwise it is recorded as \"does not fit\". Token bench at each setting. Log VRAM, power and temperature.",
    "metric": "Aggregate tok/s, per-request tok/s, aggregate tok/s per board W.",
    "target": "Target: aggregate tok/s per board W at least 1.5x of 1 slot, at the largest slot count that fits.",
-   "status": "queued",
-   "result": null,
+   "status": "measured",
+   "result": [
+    {
+     "metric": "1 slot (36-run core bench, LOCKED)",
+     "value": "5 of 36 passes, 5.829 passes per hour (wall), median decode 40.652 tok/s, aggregate 38.53 tok/s, 14.718 Wh per pass, peak VRAM 5782 MiB, 0 out-of-memory errors",
+     "source": "results/parallel-slots.md"
+    },
+    {
+     "metric": "2 slots",
+     "value": "7 of 36 passes, 15.522 passes per hour (wall), median decode 32.364 tok/s, aggregate 57.03 tok/s, 5.595 Wh per pass, peak VRAM 6406 MiB, 0 out-of-memory errors. Does not meet the gate against 1 slot: the lower bound of the paired 95% CI is -5.18 pp, below -5 pp (McNemar p 0.3125)",
+     "source": "results/parallel-slots.md"
+    },
+    {
+     "metric": "4 slots",
+     "value": "8 of 36 passes, 20.254 passes per hour (wall), median decode 20.928 tok/s, aggregate 64.82 tok/s, 4.069 Wh per pass, peak VRAM 7686 MiB, 0 out-of-memory errors",
+     "source": "results/parallel-slots.md"
+    },
+    {
+     "metric": "4 slots against 1 slot",
+     "value": "Meets the gate: passes per hour 3.47x (wall), aggregate decode 1.68x, Wh per pass 0.28x, paired 95% CI -0.7 to +17.4 pp (McNemar p 0.125, not significant alone), p95 latency at most 2x of 1 slot. Fits in VRAM",
+     "source": "results/parallel-slots.md"
+    },
+    {
+     "metric": "verdict",
+     "value": "Won at 4 slots (ctx 32768 total). Not moved into the best config automatically",
+     "source": "results/parallel-slots.md"
+    }
+   ],
    "confounds": [
     "Half-full batches can be the worst case (public reports).",
-    "8192 per slot covers the agent-task context p95 of about 6.2k tokens (6248, n=60, results/full-offload.md)."
+    "8192 per slot covers the agent-task context p95 of about 6.2k tokens (6248, n=60, results/full-offload.md).",
+    "Headroom: peak VRAM at 4 slots is 7686 MiB against the 7726 MiB line, 40 MiB of headroom. Measured on Qwen3-8B Q4_K_M only.",
+    "Per-request decode falls with more slots (20.928 tok/s median at 4 slots against 40.652 at 1 slot). The decode no-regression check uses aggregate tok/s.",
+    "Locked-mode result. Raw tok/s and Wh are locked-only numbers.",
+    "The 40 MiB headroom was measured on the 8B only. The 4-slot VRAM smoke on the 9B (before c4-confirm) is the check."
    ],
    "safety_notes": [
     "Log power and temperature. Stop on any screen blanking."
-   ]
+   ],
+   "public_note": "Measured, won (locked mode, 36-run core bench). At 4 slots: 8 of 36 passes, 20.254 passes per hour (wall clock) against 5.829 at 1 slot, 64.82 tok/s aggregate decode, peak VRAM 7686 MiB against the 7726 MiB line, and 0 out-of-memory errors. The 2-slot arm does not meet the gate (the lower bound of the paired CI is below -5 pp). Confound: 40 MiB of VRAM headroom, measured on Qwen3-8B Q4_K_M only",
+   "verdict": "won: 4 slots (passes per hour 3.47x of 1 slot, aggregate decode 1.68x); 2 slots does not meet the gate"
   },
   {
    "id": "agent-workers",
@@ -1391,7 +1657,7 @@
    ],
    "unlocks": [],
    "test": "Agent bench with 2 workers against a 2-slot server.",
-   "metric": "Passes per hour, pass rate, CPU load. Pass/fail uses the compare_tiers rule, which is canonical; the plan text must match it. passes/h in wall mode (compare_wall.py).",
+   "metric": "Passes per hour, pass rate, CPU load. Pass/fail uses the tier pass rule. passes/h in wall mode (compare_wall.py).",
    "target": "Target: passes per hour at least 1.5x vs 1 worker.",
    "status": "queued",
    "result": null,
@@ -1479,7 +1745,7 @@
    "unlocks": [
     "useful-work-per-wh"
    ],
-   "test": "Every agent bench reports board Wh per pass and tok/s per W. Add wall-meter data if a plug meter is fitted.",
+   "test": "Both arms in locked mode on the C1-9B base, compared against the 9B held-out confirm run (1.91 Wh per pass).",
    "metric": "Board Wh per pass (and wall Wh per pass when available).",
    "target": "Target: Wh per pass at least 30% lower than the locked baseline after full offload.",
    "status": "queued",
@@ -1489,7 +1755,8 @@
    ],
    "safety_notes": [
     "Power-limit, clock and undervolt changes are off-limits."
-   ]
+   ],
+   "public_note": "Void and requeued. The first comparison mixed lock states and display states, so its numbers are not used. The rerun puts both arms in locked mode on C1-9B, against 1.91 Wh per pass from the 9B held-out confirm"
   },
   {
    "id": "bigger-class",
@@ -1550,18 +1817,50 @@
    "test": "Install the prepared 24/7 package: slot save on pause, slot restore on start. Use the full-offload config. Put a long context in slot 0 with a known fact in the middle. Run 20 pause and start cycles through the package commands. After each restore, ask for the fact. This tests the pause and start path only: the game watcher logs games but does not pause the server (auto-pause-trigger).",
    "metric": "Pause wall s, resume wall s, slot save and restore ms, slot file MB, restores that answer the fact correctly, time to first token after restore vs cold re-read, VRAM after stop.",
    "target": "Target: 20 of 20 restores answer the fact correctly. Pause and resume each under 10 s wall. VRAM after stop under 1.5 GB.",
-   "status": "queued",
-   "result": null,
+   "status": "measured",
+   "result": [
+    {
+     "metric": "restores that answer the fact correctly",
+     "value": "20 of 20",
+     "source": "results/pause-handoff.md"
+    },
+    {
+     "metric": "pause and resume wall",
+     "value": "pause median 8.94 s, max 9.03 s; resume median 2.40 s, max 2.44 s (target: each under 10 s)",
+     "source": "results/pause-handoff.md"
+    },
+    {
+     "metric": "VRAM after stop",
+     "value": "max 255 MiB (target: under 1.5 GB)",
+     "source": "results/pause-handoff.md"
+    },
+    {
+     "metric": "time to first token after restore",
+     "value": "median 0.04 s, against 2.7 s for a cold re-read",
+     "source": "results/pause-handoff.md"
+    },
+    {
+     "metric": "slot file",
+     "value": "median 535.5 MB",
+     "source": "results/pause-handoff.md"
+    },
+    {
+     "metric": "verdict",
+     "value": "Meets the target",
+     "source": "results/pause-handoff.md"
+    }
+   ],
    "confounds": [
     "An earlier pause bench at -ngl 30, ctx 65536, KV q4_0/q4_0 measured pause under 7 s wall and slot restore in 180 to 391 ms (source: results/pause-bench.md). The full-offload config uses KV q8_0/q8_0, so slot files are larger. Measure again at this config.",
     "The package defaults (ctx 24576, -ngl 30) are not the full-offload config. Set the full-offload values before the test.",
-    "Lab finding: the game watcher only logs a game start. It does not call the pause. The automatic trigger is a separate node, auto-pause-trigger.",
-    "An earlier pause bench at -ngl 30, ctx 65536, KV q4_0/q4_0 measured pause under 7 s wall and slot restore in 180 to 391 ms (source: results/pause-bench.md). The full-offload config uses KV q8_0/q8_0, so slot files are larger. Measure again at this config."
+    "Lab finding: the game watcher only logs a game start. It does not call the pause. The automatic trigger is a separate node, auto-pause-trigger."
    ],
    "safety_notes": [
     "Stop on any screen blanking. No power, clock or undervolt changes.",
     "The watcher never stops or touches the other app. It only pauses and resumes the model server."
-   ]
+   ],
+   "public_note": "Measured, meets the target (locked mode). 20 of 20 restores answered the fact correctly. Pause took at most 9.03 s and resume at most 2.44 s. VRAM after stop was 255 MiB. Time to first token after restore was 0.04 s, against 2.7 s for a cold re-read",
+   "verdict": "meets the target: 20/20 restores, pause max 9.03 s, resume max 2.44 s, VRAM after stop 255 MiB"
   },
   {
    "id": "watchdog-restart",
@@ -1577,8 +1876,34 @@
    "test": "Run the server under the package supervisor (restart on failure, back-off from 10 s to 5 min). Kill the server process 10 times: idle, mid-request and mid-save. Measure time to healthy and the restore result after each kill.",
    "metric": "Time to healthy s (median, max), restarts that restored state, requests lost per kill, supervisor give-ups, corrupt slot files.",
    "target": "Target: 10 of 10 kills back healthy in under 30 s. No restart loop. Zero corrupt slot files.",
-   "status": "queued",
-   "result": null,
+   "status": "measured",
+   "result": [
+    {
+     "metric": "kills back healthy in under 30 s",
+     "value": "2 of 10 (target: 10 of 10). Time to healthy: median 135.8 s, max 302.6 s",
+     "source": "results/watchdog-restart.md"
+    },
+    {
+     "metric": "restart delays (systemd back-off)",
+     "value": "9.8, 17.8, 30.7, 54.7, 96.7, 170.5, 300.3, 299.6, 299.5, 299.8 s",
+     "source": "results/watchdog-restart.md"
+    },
+    {
+     "metric": "state and requests",
+     "value": "8 restored from a slot file; fact correct after 10 of 10; 0 requests lost; 0 give-ups",
+     "source": "results/watchdog-restart.md"
+    },
+    {
+     "metric": "corrupt slot files",
+     "value": "3 (files saved mid-kill); the latest save was fine",
+     "source": "results/watchdog-restart.md"
+    },
+    {
+     "metric": "verdict",
+     "value": "Misses the target, mostly because of the restart back-off",
+     "source": "results/watchdog-restart.md"
+    }
+   ],
    "confounds": [
     "The supervisor gives up after 8 failures in 15 min by design. A give-up is a result, not a fault of the test.",
     "A kill mid-save can leave a partial slot file. Count it, and check that restore falls back to a cold start.",
@@ -1586,7 +1911,9 @@
    ],
    "safety_notes": [
     "Kill only the model server process. No reboot, shutdown or sleep."
-   ]
+   ],
+   "public_note": "Measured, misses the target (locked mode). 2 of 10 kills were back healthy in under 30 s (median 135.8 s, max 302.6 s), mostly because of the restart back-off. 0 requests were lost, there were 0 give-ups, and the fact was correct after all 10 restarts. 3 slot files saved during a kill were corrupt; the latest save was fine. A retest follows",
+   "verdict": "misses the target: 2/10 healthy under 30 s (median 135.8 s, max 302.6 s), mostly back-off; 0 lost requests, 0 give-ups, fact 10/10, 3 corrupt mid-save slot files"
   },
   {
    "id": "thermal-soak",
@@ -1602,16 +1929,46 @@
    "test": "Run the C1 config with the agent task mix for 4 h, requests sent straight to the server with no request proxy. Read temperature, board W, clocks and throttle reasons every 5 s. Logging only.",
    "metric": "Max and p95 GPU temperature C, share of samples with each throttle reason, decode tok/s in the first hour vs the last hour, mean board W.",
    "target": "Target: last-hour decode tok/s within 5% of the first hour. No thermal throttle reason. No screen blanking.",
-   "status": "queued",
-   "result": null,
+   "status": "measured",
+   "result": [
+    {
+     "metric": "probe decode, first hour against last hour",
+     "value": "47.3 against 46.861 tok/s (-0.93%; target: within 5%)",
+     "source": "results/thermal-soak.md"
+    },
+    {
+     "metric": "GPU temperature and board power",
+     "value": "max 41.3 C, p95 40.3 C, mean board 87.4 W",
+     "source": "results/thermal-soak.md"
+    },
+    {
+     "metric": "throttle reasons (share of samples)",
+     "value": "0 for software power cap, hardware slowdown, hardware and software thermal slowdown, and power brake",
+     "source": "results/thermal-soak.md"
+    },
+    {
+     "metric": "agent-mix decode per hour (server counters)",
+     "value": "39.55, 40.35, 40.09, 40.16 tok/s",
+     "source": "results/thermal-soak.md"
+    },
+    {
+     "metric": "verdict",
+     "value": "Meets the target",
+     "source": "results/thermal-soak.md"
+    }
+   ],
    "confounds": [
     "Room temperature changes the result. Log it if a sensor is there, or label it as not logged.",
-    "Full offload runs near the 220 W power limit (203.1 W mean, results/full-offload.md). A software power-cap throttle reason is the stock limit at work, not a thermal fault. Report it apart from thermal reasons."
+    "Full offload runs near the 220 W power limit (203.1 W mean, results/full-offload.md). A software power-cap throttle reason is the stock limit at work, not a thermal fault. Report it apart from thermal reasons.",
+    "It ran on the live 8B service config, not on C1-9B.",
+    "A game anti-cheat client was running during the soak."
    ],
    "safety_notes": [
     "Read-only logging. No power-limit, clock, fan or undervolt changes.",
     "Stop on any screen blanking."
-   ]
+   ],
+   "public_note": "Measured, meets the target (locked mode). Probe decode was 47.3 tok/s in the first hour and 46.861 tok/s in the last hour (-0.93%). The GPU peaked at 41.3 C, and no throttle reason was active. Confounds: it ran on the live 8B service config, not on C1-9B, and a game anti-cheat client was running",
+   "verdict": "meets the target: decode drift -0.93% over the soak, max 41.3 C, no throttle reasons (LOCKED)"
   },
   {
    "id": "long-soak",
@@ -1647,16 +2004,17 @@
    "unlocks": [],
    "test": "Start the 24/7 package metrics (one sample per minute, daily rollups) after pause-handoff and leave them on for at least 7 days while other nodes run. Compute uptime outside pauses, pause minutes, restore results and request latency. The chain does not wait for it.",
    "metric": "Server up share outside pauses, paused minutes per day, restores ok and failed, health timeouts, p50 and p95 time to first token, decode tok/s per request.",
-   "target": "Target: up share outside pauses at least 99%. All restores ok. p95 time to first token under 5 s at 2000-token prompts.",
-   "status": "queued",
+   "target": "Target: up share outside pauses at least 99%. All restores ok. p95 time to first token under 5 s, from a 2000-token probe every 300 s. Judged on a clean 7-day window only.",
+   "status": "in_progress",
    "result": null,
    "confounds": [
     "WSL nvidia-smi utilization counts the whole GPU, Windows apps too. Count GPU busy only over unpaused minutes (source: the 24/7 package notes).",
-    "WSL nvidia-smi utilization counts the whole GPU, Windows apps too. Count GPU busy only over unpaused minutes (source: the 24/7 package notes)."
+    "This window runs alongside the benches, so it is confounded and indicative only. The target is judged only on a clean 7-day window after the next order is done."
    ],
    "safety_notes": [
     "Logging only."
-   ]
+   ],
+   "public_note": "Running, indicative only. This window runs alongside the benches, so it is confounded. The target (99% up share, p95 time to first token under 5 s, 2000-token probe every 300 s) is judged only on a clean 7-day window after the next order is done"
   },
   {
    "id": "driver-inventory",
@@ -1670,14 +2028,32 @@
    "test": "Read-only: record the Windows driver, the WSL CUDA driver and toolkit, the llama.cpp build and its CUDA version, and the VBIOS version string as reported by nvidia-smi. Research release notes for newer driver and CUDA versions. Install nothing.",
    "metric": "Version table with the source of each value. Upgrade candidates with release-note claims that touch Ampere inference, each marked research only.",
    "target": "Target: every version in use recorded with its source. No change made to the machine.",
-   "status": "queued",
-   "result": null,
+   "status": "measured",
+   "result": [
+    {
+     "metric": "versions in use",
+     "value": "driver 621.01 (Windows and WSL), GeForce RTX 3070, llama.cpp build 11734",
+     "source": "results/driver-inventory.md"
+    },
+    {
+     "metric": "change",
+     "value": "None. Package list identical; driver 621.01 to 621.01",
+     "source": "results/driver-inventory.md"
+    },
+    {
+     "metric": "verdict",
+     "value": "Meets the target. No change",
+     "source": "results/driver-inventory.md"
+    }
+   ],
    "confounds": [
     "A driver or CUDA upgrade is a research entry only here. Any upgrade test is a separate node with its own A/B and needs the owner's go."
    ],
    "safety_notes": [
     "Read-only. No driver, CUDA or firmware install. No VBIOS flashing (out of scope). No power or clock changes."
-   ]
+   ],
+   "public_note": "Measured, meets the target. Every version in use is recorded, and nothing changed (driver 621.01, llama.cpp build 11734)",
+   "verdict": "meets the target: inventory recorded, no change (driver 621.01)"
   },
   {
    "id": "heldout-set",
@@ -1850,24 +2226,50 @@
    "test": "Run C1 on the full held-out set with the same harness, task order and power logging as c0-rerun. Launch with temperature 0.2, top-k 20, top-p 0.95, and pass --min-p 0.05 and --presence-penalty 0 explicitly; max output 4096 tokens for every role. Log the full launch line in meta.json. Post-swap: the display stays off the 3070 for the whole run. Rerun: all 72 tasks with a 12G memory cap on test processes from the start. A capped kill counts as a fail. Also report a kill-excluded sensitivity table.",
    "metric": "Held-out pass rate with 95% CI, passes per hour, median agent decode tok/s, board Wh per task and per pass, peak VRAM MiB, runs completed.",
    "target": "Target: all held-out runs completed (anchor), and meets the tier pass criteria against C0.",
-   "status": "queued",
+   "status": "measured",
    "result": [
     {
-     "metric": "status",
-     "value": "Needs rerun: result invalid: comparison never ran; rerun queued (72 of 72 tasks, memory cap 12G on test processes for all tiers, a capped kill counts as a fail, tagged against C0 uncapped, plus a kill-excluded sensitivity table). The first run did not complete all tasks; its numbers are withheld",
+     "metric": "held-out anchor (C1, LOCKED, rerun)",
+     "value": "18 of 72 held-out passes (Wilson 95% CI 16.4-36.1%), 72 of 72 tasks completed, 12G per-task test memory cap. Model Qwen3-8B Q4_K_M",
+     "source": "results/c1-anchor.md"
+    },
+    {
+     "metric": "throughput",
+     "value": "14.74 passes per hour, median decode 36.5 tok/s",
+     "source": "results/c1-anchor.md"
+    },
+    {
+     "metric": "peak VRAM",
+     "value": "6504 MiB",
+     "source": "results/c1-anchor.md"
+    },
+    {
+     "metric": "verdict against c0-rerun (10 of 72)",
+     "value": "BEATS: paired McNemar one-sided p 0.019",
+     "source": "results/c1-anchor.md"
+    },
+    {
+     "metric": "sensitivity table (capped kills removed)",
+     "value": "BEATS: the 5 capped deps.test kills (about 11.9 GiB each, scoped to the test memory cgroup, 0 system out-of-memory kills) are counted as fails in the main table. With them removed from both arms, the verdict is also BEATS and agrees with the main verdict",
+     "source": "results/c1-anchor.md"
+    },
+    {
+     "metric": "first run",
+     "value": "Invalid, not counted: it covered 30 of 72 held-out tasks and its comparison against c0-rerun never ran. Its numbers are withheld",
      "source": "results/c1-anchor.md",
      "note": "invalid run, not a result"
     }
    ],
    "confounds": [
     "C1 is free and public. It is the base for every higher tier.",
-    "The rerun caps test processes at 12G; C0 ran uncapped (tag: memcap 12G vs C0 uncapped). A kill-excluded sensitivity table is reported next to the main paired table.",
-    "C0 had no OOM, but there is no per-test peak-RSS data for C0, so we can't rule out that a cap would have changed C0's result. Per-test peak RSS is logged for every run from the C1 rerun on."
+    "Confound (memcap 12G vs C0 uncapped): C1 ran with a 12G memory cap on test processes. C0 (c0-rerun) ran with no cap. The kill-excluded sensitivity table agrees with the main verdict.",
+    "C0 had no out-of-memory kill, but there is no per-test peak-RSS data for C0, so a cap could have changed the C0 result. Per-test peak RSS is logged for every run from the C1 rerun on."
    ],
    "safety_notes": [
     "No power, clock or undervolt changes."
    ],
-   "public_note": "Needs rerun: result invalid: comparison never ran; rerun queued (72 of 72 tasks, memory cap 12G on test processes for all tiers, a capped kill counts as a fail, tagged against C0 uncapped, plus a kill-excluded sensitivity table). Comparator: c0-rerun (10 of 72, locked mode, post-swap)"
+   "public_note": "Measured (locked mode, rerun of all 72 tasks with a 12G memory cap on test processes): 18 of 72 held-out passes, 14.74 passes per hour, decode 36.5 tok/s, peak VRAM 6504 MiB. C1 beats C0 (c0-rerun, 10 of 72), McNemar p 0.019. The sensitivity table without the 5 capped kills also beats. Confound: C1 ran under the 12G memory cap and C0 ran with no cap. The first run is invalid and is not counted",
+   "verdict": "BEATS c0-rerun (McNemar p 0.019); sensitivity table agrees. Confound: memcap 12G vs C0 uncapped"
   },
   {
    "id": "c2-confirm",
@@ -1885,15 +2287,97 @@
    "test": "Run tier C2 on the frozen held-out set with the same harness, task order and power logging as the tier below. Apply the tier pass criteria.",
    "metric": "Held-out pass rate with 95% CI, passes per hour, median agent decode tok/s, board Wh per pass, peak VRAM MiB.",
    "target": "Target: meets the tier pass criteria against the tier below.",
-   "status": "queued",
-   "result": null,
+   "status": "measured",
+   "result": [
+    {
+     "metric": "held-out confirm (C2, locked mode)",
+     "value": "21 of 72 held-out passes, all 72 tasks, 12G per-task test memory cap, kills scored as fails",
+     "source": "results/c2-confirm.md"
+    },
+    {
+     "metric": "throughput",
+     "value": "20.30 passes per hour, decode 33.9 tok/s",
+     "source": "results/c2-confirm.md"
+    },
+    {
+     "metric": "peak VRAM",
+     "value": "6853 MiB, no out-of-memory errors",
+     "source": "results/c2-confirm.md"
+    },
+    {
+     "metric": "verdict against c1-anchor (18 of 72)",
+     "value": "Does not beat C1: paired McNemar one-sided p 0.31, paired difference +4.2 pp (95% CI -7.0 to +15.4 pp). Passes per hour is 1.38x, but decode is 0.93x, so the no-regression checks do not pass",
+     "source": "results/c2-confirm.md"
+    },
+    {
+     "metric": "sensitivity table (kills removed)",
+     "value": "Agrees with the main verdict: does not beat C1",
+     "source": "results/c2-confirm.md"
+    }
+   ],
    "confounds": [
-    "The agent is not deterministic. Use the paired rule on the same tasks, not two independent pass rates."
+    "The agent is not deterministic. Use the paired rule on the same tasks, not two independent pass rates.",
+    "C2 is C1 plus sampler-b only, with no loop guard (the loop-guard result was negative). A proxy forces sampler-b on every request, and the server launch line still shows the C1 sampler. A rerun sets the sampler in the C2 config, so that the launch line agrees."
    ],
    "safety_notes": [
     "No power, clock or undervolt changes. Stop on any screen blanking."
    ],
-   "public_note": "Held until the c1-anchor rerun pairs cleanly against c0-rerun"
+   "public_note": "Measured negative (locked mode, 72 held-out tasks, 12G memory cap on test processes): 21 of 72 passes, 20.30 passes per hour, decode 33.9 tok/s, peak VRAM 6853 MiB. C2 does not beat C1 (18 of 72): McNemar one-sided p 0.31, paired difference +4.2 pp (95% CI -7.0 to +15.4 pp). Passes per hour is 1.38x, but decode is 0.93x, so the no-regression checks do not pass. The sensitivity table without the kills agrees. C1 stays the top confirmed tier",
+   "verdict": "negative: does not beat c1-anchor (McNemar one-sided p 0.31; decode 0.93x, so the no-regression checks do not pass)"
+  },
+  {
+   "id": "dense9b-confirm",
+   "tier": "configs",
+   "title": "Qwen3.5-9B on C1 (held-out confirm)",
+   "goal": "Confirm on the held-out set whether Qwen3.5-9B Q4_K_M beats the 8B as the base model of C1.",
+   "prereqs": [
+    "dense-newer"
+   ],
+   "unlocks": [
+    "c4-confirm"
+   ],
+   "test": "C1's exact settings with only the model swapped to Qwen3.5-9B Q4_K_M. LOCKED, 12G per-task test memory cap, all 72 held-out tasks, kills scored as fails. Paired McNemar against the locked C1 anchor rerun (post-swap, same 12G cap). Also report a kill-excluded sensitivity table.",
+   "metric": "Held-out pass rate with 95% CI, paired table and McNemar p, passes per hour, median agent decode tok/s, board Wh per pass, peak VRAM MiB.",
+   "target": "Target: beats C1 under the tier pass rule, with no regression: median decode at least 0.95x of C1 and peak VRAM under 7726 MiB. If it beats C1, the 9B becomes C1's base model, and c4-confirm stacks on it and checks 4 slots again on the 9B.",
+   "status": "measured",
+   "result": [
+    {
+     "metric": "72 held-out tasks, LOCKED, 12G per-task memory cap (C1 settings, model swapped to Qwen3.5-9B Q4_K_M)",
+     "value": "46 of 72 passes (pass rate 63.9%, 95% CI 52.4% to 74.0%), 44.92 passes per hour, median decode 37.33 tok/s, 1.22 board Wh per task, 1.91 board Wh per pass, peak VRAM 5946 MiB, 0 out-of-memory errors",
+     "source": "results/dense9b-confirm.md"
+    },
+    {
+     "metric": "paired against the locked C1 anchor rerun (Qwen3-8B Q4_K_M, same 72 tasks, same cap)",
+     "value": "C1 18 of 72 (25.0%, 95% CI 16.4% to 36.1%), 14.74 passes per hour. Both pass 16, 9B only 30, 8B only 2, both fail 24. Exact one-sided McNemar p below 0.0001; pass-rate difference +38.9 points (paired 95% CI +25.2 to +50.3). Passes per hour 3.05x, decode 1.02x, Wh per pass 0.34x, peak VRAM 5946 vs 6504 MiB. Beats C1 under the tier pass rule with no regression. One-task-excluded sensitivity table agrees (29 vs 2 discordant).",
+     "source": "results/dense9b-confirm.md"
+    },
+    {
+     "metric": "memory-cap kills (12G per-task cap)",
+     "value": "8B arm: 5 kills on 1 task (implementer/toposort, test RSS 11.88 to 11.95 GiB), scored as a fail. 9B arm: 0",
+     "source": "results/dense9b-confirm.md"
+    },
+    {
+     "metric": "output truncations",
+     "value": "17 on the 8B arm against 5 on the 9B arm",
+     "source": "results/dense9b-confirm.md"
+    },
+    {
+     "metric": "verdict",
+     "value": "Won. The 9B becomes C1's base model (C1-9B). Not moved into best.json, because it swaps the server model",
+     "source": "results/dense9b-confirm.md"
+    }
+   ],
+   "confounds": [
+    "The agent is not deterministic. Use the paired rule on the same tasks.",
+    "The 4-slot headroom (40 MiB) was measured on the 8B only. On the 9B, c4-confirm checks 4 slots again.",
+    "The 8B arm had more output truncations (17 vs 5). This can increase the gap. Even if all extra 8B truncations were passes, the 9B result stays higher.",
+    "Sensitivity table: implementer/toposort (5 memory-cap kills on the 8B arm) is excluded from both arms. 71 paired tasks; it agrees: 29 against 2 discordant."
+   ],
+   "safety_notes": [
+    "No power, clock or undervolt changes. Stop on any screen blanking."
+   ],
+   "public_note": "Measured, won (locked mode, 72 held-out tasks, 12G memory cap on test processes). The 9B on C1's settings gave 46 of 72 passes (63.9%, 95% CI 52.4% to 74.0%) against 18 of 72 for the 8B C1 anchor. Discordant pairs are 30 against 2 (McNemar one-sided p below 0.0001), and the paired difference is +38.9 points (95% CI +25.2 to +50.3). Passes per hour is 44.92 against 14.74, decode is 37.33 against 36.50 tok/s, board energy is 1.91 against 5.71 Wh per pass, and peak VRAM is 5946 against 6504 MiB, with 0 out-of-memory errors. Memory-cap kills: 5 on 1 task on the 8B arm (scored as a fail), 0 on the 9B arm. The 9B becomes the base model of C1 (C1-9B). best.json does not change, because the server model changes",
+   "verdict": "won: 46 of 72 against 18 of 72 (McNemar p below 0.0001); C1 base moves to C1-9B"
   },
   {
    "id": "c4-confirm",
@@ -1901,30 +2385,69 @@
    "title": "C4 confirm",
    "goal": "Confirm tier C4 (decode speed-up and concurrency) against the tier below on the held-out set.",
    "prereqs": [
-    "agent-stack",
+    "c1-anchor",
     "spec-ngram",
-    "parallel-slots"
+    "parallel-slots",
+    "dense9b-confirm"
    ],
    "unlocks": [
-    "c5-confirm"
+    "c5-confirm",
+    "quant-choice"
    ],
    "test": "Run tier C4 on the frozen held-out set with the same harness, task order and power logging as the tier below. Apply the tier pass criteria.",
    "metric": "Held-out pass rate with 95% CI, passes per hour, median agent decode tok/s, board Wh per pass, peak VRAM MiB.",
    "target": "Target: meets the tier pass criteria against the tier below.",
-   "status": "queued",
-   "result": null,
+   "status": "measured",
+   "result": [
+    {
+     "metric": "held-out run (LOCKED, 72 tasks, C1-9B plus 4 parallel slots, 12G per-task memory cap)",
+     "value": "46 of 72 passes (63.9%, 95% CI 52.4% to 74.0%), 93.30 passes per hour (wall clock), median decode 17.40 tok/s per request, 2.02 board Wh per task, 0.833 Wh per pass, peak VRAM 6390 MiB, 0 out-of-memory errors, 0 memory-cap kills (largest per-task test RSS 146.4 MiB)",
+     "source": "results/c4-confirm.md"
+    },
+    {
+     "metric": "9B 4-slot VRAM smoke",
+     "value": "Fits: peak 6245 MiB, under the 7726 MiB line, no out-of-memory error. No fallback to the 8B C1",
+     "source": "results/c4-confirm.md"
+    },
+    {
+     "metric": "paired against the 9B confirm run (1 slot, same 72 tasks, same cap)",
+     "value": "9B confirm 46 of 72, 44.92 passes per hour. Both pass 38, C4 only 8, 9B only 8, both fail 18. Exact one-sided McNemar p 0.598. Paired pass-rate difference 0.0 points (95% CI -10.9 to +10.9)",
+     "source": "results/c4-confirm.md"
+    },
+    {
+     "metric": "ratios against the 9B confirm run",
+     "value": "passes per hour 2.08x, aggregate decode 1.60x, Wh per pass 0.435x",
+     "source": "results/c4-confirm.md"
+    },
+    {
+     "metric": "tier pass rule",
+     "value": "Beat: passes per hour at least 1.10x holds; McNemar and decode do not. No regression: passes per hour, aggregate decode, Wh per pass and p95 latency (within 2x of 1 slot) hold; the paired CI low end (-10.9 points) does not clear the -5 point bar. Verdict: does not beat",
+     "source": "results/c4-confirm.md"
+    },
+    {
+     "metric": "verdict",
+     "value": "Not confirmed. Tier C4 is not formed. The 4-slot setting is a measured throughput setting, not a tier. best.json does not change",
+     "source": "results/c4-confirm.md"
+    }
+   ],
    "confounds": [
-    "The agent is not deterministic. Use the paired rule on the same tasks, not two independent pass rates."
+    "The agent is not deterministic. Use the paired rule on the same tasks, not two independent pass rates.",
+    "C4 = C1-9B plus 4 parallel slots, compared against the 9B confirm run (1 slot). The 9B 4-slot VRAM smoke fit (6245 MiB peak), so C4 did not fall back to the 8B C1.",
+    "Passes per hour uses wall clock on both sides, because 4 slots run tasks in parallel.",
+    "Median decode per request is lower at 4 slots (17.40 tok/s); the decode ratio in the result is aggregate across slots.",
+    "At n=72 the paired 95% CI is about plus or minus 10.9 points. With equal pass rates it cannot clear the -5 point no-regression bar."
    ],
    "safety_notes": [
     "No power, clock or undervolt changes. Stop on any screen blanking."
-   ]
+   ],
+   "public_note": "Measured, not confirmed (locked mode, 72 held-out tasks). C1-9B plus 4 parallel slots gave 46 of 72 passes, the same as the 1-slot 9B confirm run. Discordant pairs are 8 against 8 (McNemar one-sided p 0.598), and the paired difference is 0.0 points (95% CI -10.9 to +10.9). Passes per hour is 93.30 against 44.92 (2.08x), and board energy is 0.833 against 1.91 Wh per pass. Peak VRAM is 6390 MiB (smoke 6245 MiB), with 0 out-of-memory errors and 0 memory-cap kills. Only the -5 point no-regression check fails, because the CI is wide at n=72. Tier C4 is not formed. The 4-slot setting is a measured throughput setting, not a tier. best.json does not change",
+   "verdict": "not confirmed: 46/72 both arms, McNemar p 0.598, paired CI -10.9 to +10.9 pp; 2.08x passes/h; C4 not formed; best.json unchanged"
   },
   {
    "id": "c5-confirm",
    "tier": "configs",
    "title": "C5 confirm",
-   "goal": "Confirm tier C5 (model or quant upgrade) against the tier below on the held-out set.",
+   "goal": "Confirm tier C5 (model or quant upgrade) against the tier below (the 1-slot C1-9B) on the held-out set.",
    "prereqs": [
     "c4-confirm",
     "quant-choice",
@@ -1936,20 +2459,22 @@
    "test": "Run tier C5 on the frozen held-out set with the same harness, task order and power logging as the tier below. Apply the tier pass criteria.",
    "metric": "Held-out pass rate with 95% CI, passes per hour, median agent decode tok/s, board Wh per pass, peak VRAM MiB.",
    "target": "Target: meets the tier pass criteria against the tier below.",
-   "status": "queued",
+   "status": "measured",
    "result": null,
    "confounds": [
-    "The agent is not deterministic. Use the paired rule on the same tasks, not two independent pass rates."
+    "The agent is not deterministic. Use the paired rule on the same tasks, not two independent pass rates.",
+    "Not run. C5 is a model or quant upgrade only. The upgrade already landed in C1 (Qwen3.5-9B Q4_K_M, from the 9B confirm), and the quant choice was not adopted, so no candidate differs from C1-9B. Reopens only if a candidate measured on the 9B base beats C1-9B passes per hour under the fit limit (peak VRAM under 7726 MiB)."
    ],
    "safety_notes": [
     "No power, clock or undervolt changes. Stop on any screen blanking."
-   ]
+   ],
+   "public_note": "Not formed, not run. C5 is a model or quant upgrade only. The upgrade already landed in C1 (Qwen3.5-9B Q4_K_M, from the 9B held-out confirm), and the quant choice was not adopted, so no candidate differs from C1-9B. Reopens only if a candidate measured on the 9B base beats C1-9B passes per hour under the fit limit (peak VRAM under 7726 MiB)"
   },
   {
    "id": "c6-confirm",
    "tier": "configs",
    "title": "C6 confirm",
-   "goal": "Confirm tier C6 (larger MoE model with experts in system RAM) against the tier below on the held-out set.",
+   "goal": "Confirm tier C6 (larger MoE model with experts in system RAM) against the tier below (the 1-slot C1-9B, the highest formed tier) on the held-out set.",
    "prereqs": [
     "c5-confirm",
     "moe-offload",
@@ -1965,11 +2490,14 @@
    "result": null,
    "confounds": [
     "The agent is not deterministic. Use the paired rule on the same tasks, not two independent pass rates.",
-    "If c6s-confirm is formed, also report C6 against C6S on the same held-out runs."
+    "If c6s-confirm is formed, also report C6 against C6S on the same held-out runs.",
+    "C6 stacks on the highest formed tier, the 1-slot C1-9B, because C2 to C5 are not formed.",
+    "Parked: C6 is the 35B MoE tier, and the MoE expert offload node is not adopted."
    ],
    "safety_notes": [
     "No power, clock or undervolt changes. Stop on any screen blanking."
-   ]
+   ],
+   "public_note": "Parked. C6 is the 35B MoE tier, and the MoE expert offload node is not adopted. It reopens only if a full n=36 locked MoE bench beats C1-9B passes per hour under 7726 MiB peak VRAM"
   },
   {
    "id": "auto-pause-trigger",
@@ -1983,7 +2511,7 @@
    "test": "Turn on the watcher pause action. Start and quit a test game 10 times, and leave the PC idle for 1 h with no game. Log each detected start, pause, exit and start, with timestamps.",
    "metric": "Seconds from game start to server paused, seconds from game exit to server healthy, missed pauses, false pauses in the idle hour, restores that answer the known fact.",
    "target": "Target: 10 of 10 game starts paused within 15 s, 10 of 10 starts healthy within 90 s of exit, 0 false pauses.",
-   "status": "queued",
+   "status": "needs_owner",
    "result": null,
    "confounds": [
     "Game detection depends on process names and fullscreen state. Anti-cheat clients left open all day can hold the pause."
@@ -2005,7 +2533,7 @@
     "strata-replicate",
     "moe35-longctx"
    ],
-   "test": "Mostly read-only. 1) Record free disk on the model disk, WSL2 MemTotal and MemAvailable with the lab server stopped, swap, and the disk type of the model disk. 2) Build or fetch the pinned Strata release for sm_86 inside WSL2 (CPU-only compile, no GPU job at the same time). Record the engine log line for KV streaming and pinned memory under WSL2. 3) Fetch Qwen3.6-35B-A3B UD-Q4_K_XL from unsloth/Qwen3.6-35B-A3B-MTP-GGUF into the WSL2 ext4 disk (not /mnt/c), check the LFS sha256, and sum its tensor bytes by class with gguf_split.py. 4) Compute the fit: model RAM need plus engine and OS against the WSL2 cap minus 2 GiB, and download size against free disk minus a floor of 20 GiB. Do the same arithmetic, with no download, for the 125B Flash-Next packs.",
+   "test": "Mostly read-only. 1) Record free disk on the model disk, WSL2 MemTotal and MemAvailable with the lab server stopped, swap, and the disk type of the model disk. 2) Build or fetch the pinned Strata release for sm_86 inside WSL2 (CPU-only compile, no GPU job at the same time). Record the engine log line for KV streaming and pinned memory under WSL2. 3) Fetch Qwen3.6-35B-A3B UD-Q4_K_XL from unsloth/Qwen3.6-35B-A3B-MTP-GGUF into the WSL2 ext4 disk (not a mounted Windows drive), check the LFS sha256, and sum its tensor bytes by class with gguf_split.py. 4) Compute the fit: model RAM need plus engine and OS against the WSL2 cap minus 2 GiB, and download size against free disk minus a floor of 20 GiB. Do the same arithmetic, with no download, for the 125B Flash-Next packs.",
    "metric": "Free disk GiB, WSL2 MemTotal and MemAvailable, swap, model file sha256 match, tensor GiB by class, fit verdict per model (fits, tight, does not fit) with the arithmetic.",
    "target": "Target: a fit verdict with numbers for the 35B MoE at 16K to 128K context, confirmed on the GPU (boot and a long fill), and the paper verdict for the 125B packs. strata-replicate runs only on a model with a fits or tight verdict.",
    "status": "measured",
@@ -2084,7 +2612,7 @@
    ],
    "test": "The 35B MoE file on the Strata engine against plain llama.cpp with experts in system RAM. First a fixed boot search on dev prompts (expert slots from 10 down, at 16K then 8K); the first config that boots is frozen and llama.cpp is paired at the same context. Then speed probes, temperature-0 token agreement and one paired held-out run judged by the tier rule. If nothing boots at 8K or more, the result is a measured negative.",
    "metric": "Boot search log (ctx, slots, needed and free MiB per try), frozen config; Prefill and decode tok/s per point (median and range), agent decode tok/s, MTP acceptance, cold load s, temperature-0 agreement (%, first divergence), held-out paired pass table, McNemar p and passes/h per arm, peak VRAM MiB, peak RAM and swap, disk bytes written.",
-   "target": "Target: a paired engine comparison with every number labeled. Strata counts as a win only if it passes the compare_tiers rule against Arm A on the held-out set (one of McNemar p < 0.05, passes/h >= 1.10x, decode >= 1.10x, with no regression: paired CI low > -5 pp), temperature-0 agreement is reported, MTP on matches MTP off, and the fit rule holds (VRAM <= 8192 MiB, RAM < WSL2 cap - 2 GiB). If no Strata config boots at 8K or more: measured negative; strata-mtp-prefill and c6s-confirm are not formed.",
+   "target": "Target: a paired engine comparison with every number labeled. Strata counts as a win only if it passes the tier pass rule against Arm A on the held-out set (one of McNemar p < 0.05, passes/h >= 1.10x, decode >= 1.10x, with no regression: paired CI low > -5 pp), temperature-0 agreement is reported, MTP on matches MTP off, and the fit rule holds (VRAM <= 8192 MiB, RAM < WSL2 cap - 2 GiB). If no Strata config boots at 8K or more: measured negative; strata-mtp-prefill and c6s-confirm are not formed.",
    "status": "measured",
    "result": [
     {
@@ -2157,7 +2685,7 @@
     "No reboot, shutdown or sleep. Never run wsl --shutdown.",
     "No firmware, VBIOS, ESP, BCD or NVRAM writes.",
     "Bind the server to the loopback address only. No outside traffic.",
-    "Log disk writes for the run (bytes written to the model disk, from /proc/diskstats before and after). Weights are read-heavy; the only expected writes are the one-time download and logs.",
+    "Log disk writes for the run (bytes written to the model disk, from the kernel disk counters before and after). Weights are read-heavy; the only expected writes are the one-time download and logs.",
     "Stop on any screen blanking under load and log power and temperature.",
     "Restore the C1 config after the run and verify it with one health request and one 6000-token request; halt the chain if the restore fails."
    ],
@@ -2188,8 +2716,8 @@
    "result": [
     {
      "metric": "verdict",
-     "value": "Not formed: Strata prefill is below llama.cpp (0.43x at a 2K prompt, strata-nokq-speed). Not run",
-     "source": "results-locked/strata-nokq-speed.md"
+     "value": "Not formed: Strata prefill is 0.36x to 0.43x of llama.cpp (strata-nokq-speed, strata-nokq-14k), and at 14K Strata goes over the VRAM line. No prefill gain to build on and no C6S config that fits. Not run",
+     "source": "results/strata-nokq-14k.md"
     }
    ],
    "confounds": [
@@ -2197,18 +2725,18 @@
     "Strata docs (Qwen3.6 page): prompt chunk 512 gives text identical to the base engine; other chunk sizes change rounding.",
     "RTX 2080, same 35B file: chunk 1024 cut the expert slots that fit and decode fell, so it was reverted; chunk 2048 with 4 slots did not fit (reported upstream, not measured here)",
     "MTP drafts run only when one request is active, unless batch drafts are turned on (Strata docs).",
-    "Not formed: strata-nokq-boot boots, but strata-nokq-speed measured Strata prefill at 0.43x of llama.cpp. It reopens only on a new Strata result with prefill at or above llama.cpp."
+    "Not formed (ruling): Strata prefill is 0.36x to 0.43x of llama.cpp, and at 14K peak VRAM is over the 7726 MiB line. The 1.27x decode at 2K is not sufficient alone. Examine this again only if a new pinned Strata release changes VRAM use or prefill."
    ],
    "safety_notes": [
     "No power-limit, clock or undervolt changes.",
     "No reboot, shutdown or sleep. Never run wsl --shutdown.",
     "No firmware, VBIOS, ESP, BCD or NVRAM writes.",
     "Bind the server to the loopback address only. No outside traffic.",
-    "Log disk writes for the run (bytes written to the model disk, from /proc/diskstats before and after). Weights are read-heavy; the only expected writes are the one-time download and logs.",
+    "Log disk writes for the run (bytes written to the model disk, from the kernel disk counters before and after). Weights are read-heavy; the only expected writes are the one-time download and logs.",
     "Stop on any screen blanking under load and log power and temperature."
    ],
-   "public_note": "Not formed: Strata prefill is below llama.cpp (0.43x at a 2K prompt, strata-nokq-speed). Not run",
-   "verdict": "not formed (Strata prefill below llama.cpp)"
+   "public_note": "Not formed: Strata prefill is 0.36x to 0.43x of llama.cpp (strata-nokq-speed, strata-nokq-14k), and at 14K Strata goes over the VRAM line. No prefill gain to build on and no C6S config that fits. Not run",
+   "verdict": "not formed (Strata prefill 0.36x-0.43x of llama.cpp; over the VRAM line at 14K)"
   },
   {
    "id": "strata-125b-probe",
@@ -2234,7 +2762,7 @@
     "No reboot, shutdown or sleep. Never run wsl --shutdown.",
     "No firmware, VBIOS, ESP, BCD or NVRAM writes.",
     "Bind the server to the loopback address only. No outside traffic.",
-    "Log disk writes for the run (bytes written to the model disk, from /proc/diskstats before and after). Weights are read-heavy; the only expected writes are the one-time download and logs.",
+    "Log disk writes for the run (bytes written to the model disk, from the kernel disk counters before and after). Weights are read-heavy; the only expected writes are the one-time download and logs.",
     "Stop on any screen blanking under load and log power and temperature.",
     "Needs the owner's go for the disk space. No .wslconfig change. Stop if swap use rises above 1 GiB."
    ],
@@ -2254,7 +2782,7 @@
    ],
    "test": "On the 35B MoE file: first a support probe for split KV and VRAM loans on this engine path and under WSL2. Available features get a paired A/B against the best Strata config so far, with long-prompt probes, needle checks, the held-out tier rule and temperature-0 token agreement.",
    "metric": "Support verdict per feature (available, not available under WSL2, not on this engine path); prefill tok/s at 32K and max context, decode after fill, needle passes, held-out paired pass table and McNemar p, temperature-0 agreement (%, first divergence), peak VRAM and RAM.",
-   "target": "Target: prefill at least 1.10x with decode at least 0.95x, needles all pass, compare_tiers no-regression on the held-out set (paired CI low > -5 pp), temperature-0 text identical (split KV) or a reported rounding change (loan). A feature that is not available is a measured negative, not a failure of the chain.",
+   "target": "Target: prefill at least 1.10x with decode at least 0.95x, needles all pass, no regression under the tier pass rule on the held-out set (paired CI low > -5 pp), temperature-0 text identical (split KV) or a reported rounding change (loan). A feature that is not available is a measured negative, not a failure of the chain.",
    "status": "measured",
    "result": [
     {
@@ -2274,7 +2802,7 @@
     "No reboot, shutdown or sleep. Never run wsl --shutdown.",
     "No firmware, VBIOS, ESP, BCD or NVRAM writes.",
     "Bind the server to the loopback address only. No outside traffic.",
-    "Log disk writes for the run (bytes written to the model disk, from /proc/diskstats before and after). Weights are read-heavy; the only expected writes are the one-time download and logs.",
+    "Log disk writes for the run (bytes written to the model disk, from the kernel disk counters before and after). Weights are read-heavy; the only expected writes are the one-time download and logs.",
     "Stop on any screen blanking under load and log power and temperature."
    ],
    "public_note": "Measured negative (support probe, no GPU run). Credit: the RTX 2080 result and recipe are by Riccardo Giorato (https://github.com/riccardogiorato/local-ai-RTX-2080, article https://x.com/riccardogiorato/status/2116202671829106767). The engine is Strata by Niko1221 (https://github.com/Niko1221/Strata, MIT License). This tree uses no code from either repo; it runs the Strata release from its source",
@@ -2293,7 +2821,7 @@
    ],
    "test": "On the 35B MoE file: a support probe for scorer tile options on sm_86, then a paired A/B of each option against the best Strata config so far, with a bit-exact score check, the held-out tier rule and temperature-0 token agreement.",
    "metric": "Support verdict; prefill tok/s per point, scorer calls checked and mismatches, decode tok/s, held-out paired pass table and McNemar p, temperature-0 agreement.",
-   "target": "Target: prefill at least 1.10x at the longest prompt with zero score mismatches, decode at least 0.95x, compare_tiers no-regression on the held-out set, temperature-0 text identical.",
+   "target": "Target: prefill at least 1.10x at the longest prompt with zero score mismatches, decode at least 0.95x, no regression under the tier pass rule on the held-out set, temperature-0 text identical.",
    "status": "measured",
    "result": [
     {
@@ -2313,7 +2841,7 @@
     "No reboot, shutdown or sleep. Never run wsl --shutdown.",
     "No firmware, VBIOS, ESP, BCD or NVRAM writes.",
     "Bind the server to the loopback address only. No outside traffic.",
-    "Log disk writes for the run (bytes written to the model disk, from /proc/diskstats before and after). Weights are read-heavy; the only expected writes are the one-time download and logs.",
+    "Log disk writes for the run (bytes written to the model disk, from the kernel disk counters before and after). Weights are read-heavy; the only expected writes are the one-time download and logs.",
     "Stop on any screen blanking under load and log power and temperature.",
     "A CUDA compile runs with no GPU job at the same time."
    ],
@@ -2334,7 +2862,7 @@
    ],
    "test": "On the 35B MoE file: a support probe for the routing prior, then a paired A/B against the best Strata config so far, with the held-out tier rule and temperature-0 token agreement (thresholds: top-1 agreement at least 90%, mean KL at most 0.05 nats).",
    "metric": "Support verdict; agent decode tok/s, expert-cache hit %, top-1 agreement and mean KL against arm A, loop events per run, held-out paired pass table and McNemar p.",
-   "target": "Target: decode at least 1.10x, compare_tiers no-regression on the held-out set (paired CI low > -5 pp), loop events not higher, top-1 agreement >= 90% and mean KL <= 0.05 nats. A loss on any correctness check is a loss.",
+   "target": "Target: decode at least 1.10x, no regression under the tier pass rule on the held-out set (paired CI low > -5 pp), loop events not higher, top-1 agreement >= 90% and mean KL <= 0.05 nats. A loss on any correctness check is a loss.",
    "status": "measured",
    "result": [
     {
@@ -2355,7 +2883,7 @@
     "No reboot, shutdown or sleep. Never run wsl --shutdown.",
     "No firmware, VBIOS, ESP, BCD or NVRAM writes.",
     "Bind the server to the loopback address only. No outside traffic.",
-    "Log disk writes for the run (bytes written to the model disk, from /proc/diskstats before and after). Weights are read-heavy; the only expected writes are the one-time download and logs.",
+    "Log disk writes for the run (bytes written to the model disk, from the kernel disk counters before and after). Weights are read-heavy; the only expected writes are the one-time download and logs.",
     "Stop on any screen blanking under load and log power and temperature."
    ],
    "public_note": "Measured negative (support probe, no GPU run). Credit: the RTX 2080 result and recipe are by Riccardo Giorato (https://github.com/riccardogiorato/local-ai-RTX-2080, article https://x.com/riccardogiorato/status/2116202671829106767). The engine is Strata by Niko1221 (https://github.com/Niko1221/Strata, MIT License). This tree uses no code from either repo; it runs the Strata release from its source",
@@ -2384,20 +2912,20 @@
    "result": [
     {
      "metric": "verdict",
-     "value": "Not formed: Strata prefill is below llama.cpp (0.43x at a 2K prompt, strata-nokq-speed). Not run",
-     "source": "results-locked/strata-nokq-speed.md"
+     "value": "Not formed: Strata prefill is 0.36x to 0.43x of llama.cpp (strata-nokq-speed, strata-nokq-14k), and at 14K Strata goes over the VRAM line. No prefill gain to build on and no C6S config that fits. Not run",
+     "source": "results/strata-nokq-14k.md"
     }
    ],
    "confounds": [
     "The agent is not deterministic. Use the paired rule on the same tasks, not two independent pass rates.",
     "C6S and C6 use the same model family on different engines. When c6-confirm runs later, it also reports C6 against C6S.",
-    "Not formed: strata-nokq-boot boots, but strata-nokq-speed measured Strata prefill at 0.43x of llama.cpp. It reopens only on a new Strata result with prefill at or above llama.cpp."
+    "Not formed (ruling): Strata prefill is 0.36x to 0.43x of llama.cpp, and at 14K peak VRAM is over the 7726 MiB line. The 1.27x decode at 2K is not sufficient alone. Examine this again only if a new pinned Strata release changes VRAM use or prefill."
    ],
    "safety_notes": [
     "No power, clock or undervolt changes. Stop on any screen blanking."
    ],
-   "public_note": "Not formed: Strata prefill is below llama.cpp (0.43x at a 2K prompt, strata-nokq-speed). Not run",
-   "verdict": "not formed (Strata prefill below llama.cpp)"
+   "public_note": "Not formed: Strata prefill is 0.36x to 0.43x of llama.cpp (strata-nokq-speed, strata-nokq-14k), and at 14K Strata goes over the VRAM line. No prefill gain to build on and no C6S config that fits. Not run",
+   "verdict": "not formed (Strata prefill 0.36x-0.43x of llama.cpp; over the VRAM line at 14K)"
   },
   {
    "id": "llama-native-sm86",
@@ -2408,9 +2936,9 @@
     "c1-anchor"
    ],
    "unlocks": [],
-   "test": "0) Check first: read the CMake log of the current build. If CMAKE_CUDA_ARCHITECTURES already includes 86, record the node as no-op (measured) and stop. 1) Else, if cmake or the CUDA toolkit is missing, install them inside WSL only (never on Windows), and only if free disk on the system disk stays at 20 GiB or more after the install; otherwise record a node BLOCKER and stop. Build the same llama.cpp commit with CMAKE_CUDA_ARCHITECTURES=86 (CPU-only compile, no GPU job at the same time). 2) Paired A/B on C1 with the same args: current build against the native build, AB BA order, 2 boots per arm. llama-bench pp512, pp4096, tg128 n = 5, and server-reported agent decode. 3) Correctness: temperature-0 token agreement on 20 fixed prompts and one paired held-out run judged by the compare_tiers rule.",
+   "test": "0) Check first: read the CMake log of the current build. If CMAKE_CUDA_ARCHITECTURES already includes 86, record the node as no-op (measured) and stop. 1) Else, if cmake or the CUDA toolkit is missing, install them inside WSL only (never on Windows), and only if free disk on the system disk stays at 20 GiB or more after the install; otherwise record a node BLOCKER and stop. Build the same llama.cpp commit with CMAKE_CUDA_ARCHITECTURES=86 (CPU-only compile, no GPU job at the same time). 2) Paired A/B on C1 with the same args: current build against the native build, AB BA order, 2 boots per arm. llama-bench pp512, pp4096, tg128 n = 5, and server-reported agent decode. 3) Correctness: temperature-0 token agreement on 20 fixed prompts and one paired held-out run judged by the tier pass rule.",
    "metric": "CMAKE_CUDA_ARCHITECTURES of the current build; pp512, pp4096, tg128 and agent decode per arm (median, range); temperature-0 agreement; held-out paired pass table and McNemar p.",
-   "target": "Target: no-op if 86 is already built in. Otherwise the native build wins if decode or prefill is at least 1.10x with compare_tiers no-regression and temperature-0 text identical. A win changes the C1 build for later tiers only after a rerun of c1-anchor.",
+   "target": "Target: no-op if 86 is already built in. Otherwise the native build wins if decode or prefill is at least 1.10x with no regression under the tier pass rule and temperature-0 text identical. A win changes the C1 build for later tiers only after a rerun of c1-anchor.",
    "status": "measured",
    "result": [
     {
@@ -2599,7 +3127,7 @@
     {
      "metric": "peak VRAM",
      "value": "7712 of 7726 MiB (locked fit budget) in the paired speed session (strata-nokq-speed); 7581 MiB in the boot search",
-     "source": "results-locked/strata-nokq-speed.md"
+     "source": "results/strata-nokq-speed.md"
     },
     {
      "metric": "speed",
@@ -2609,14 +3137,14 @@
     {
      "metric": "speed at the frozen config, ~2K prompt (LOCKED, 16K context, 3 expert slots, paired llama.cpp arm)",
      "value": "Strata prefill 0.43x llama.cpp (69.5 vs 162.4 tok/s, n=3 each); Strata decode 1.27x llama.cpp (29.9 vs 23.6 tok/s, n=3 each); MTP acceptance 72.4% (n=3). Dev prompts only, temperature 0. No promotion, no correctness claim.",
-     "source": "results-locked/strata-nokq-speed.md",
+     "source": "results/strata-nokq-speed.md",
      "mode": "LOCKED",
      "tag": "measured, no promotion"
     },
     {
      "metric": "speed at ~15K prompt",
      "value": "n=0 by context overflow, not a failure of either server: the probe prompt tokenized to 16,791 tokens, over the 16,384-token context, and both servers refused it. A ~14K-token probe (prompt plus reply under 16K, n=3, both servers, same paired config) is queued at low priority after the c1-anchor rerun.",
-     "source": "results-locked/strata-nokq-speed.md",
+     "source": "results/strata-nokq-speed.md",
      "mode": "LOCKED",
      "tag": "n=0 (context overflow)"
     }
@@ -2642,7 +3170,8 @@
     "strata-nokq-boot"
    ],
    "unlocks": [
-    "strata-mtp-prefill"
+    "strata-mtp-prefill",
+    "strata-nokq-14k"
    ],
    "test": "Config: the strata-nokq-boot frozen config (Strata with the int8 prompt kernels off (STRATA_MMQ_KQ=0), 16K context, 3 expert slots, MTP 2, prompt chunk 512). Dev prompts only, temperature 0, penalties 0. Probes: prefill at about 2K and about 15K, and greedy decode, n = 3 medians. Paired llama.cpp arm in the same locked session on the same prompts at the same context (strata-fit config). Fit rule: peak VRAM at most 7726 MiB. Mid-run checks keep every stop and abort except the load-time RAM gate.",
    "metric": "Prefill and decode tok/s against llama.cpp, MTP draft acceptance, peak VRAM MiB.",
@@ -2652,37 +3181,37 @@
     {
      "metric": "prefill, 2K prompt",
      "value": "69.5 tok/s (Strata) against 162.4 tok/s (llama.cpp): 0.43x",
-     "source": "results-locked/strata-nokq-speed.md"
+     "source": "results/strata-nokq-speed.md"
     },
     {
      "metric": "decode",
      "value": "29.9 tok/s (Strata) against 23.6 tok/s (llama.cpp): 1.27x",
-     "source": "results-locked/strata-nokq-speed.md"
+     "source": "results/strata-nokq-speed.md"
     },
     {
      "metric": "MTP draft acceptance",
      "value": "72.4%",
-     "source": "results-locked/strata-nokq-speed.md"
+     "source": "results/strata-nokq-speed.md"
     },
     {
      "metric": "peak VRAM",
      "value": "7712 of 7726 MiB",
-     "source": "results-locked/strata-nokq-speed.md"
+     "source": "results/strata-nokq-speed.md"
     },
     {
      "metric": "prefill, 15K prompt",
      "value": "not measured (n = 0): prompt plus reply exceeded 16K on both servers. This is not a server failure",
-     "source": "results-locked/strata-nokq-speed.md"
+     "source": "results/strata-nokq-speed.md"
     },
     {
      "metric": "verdict",
      "value": "No promotion. llama.cpp stays the default. Strata prefill is below llama.cpp, so strata-mtp-prefill and c6s-confirm are not formed",
-     "source": "results-locked/strata-nokq-speed.md"
+     "source": "results/strata-nokq-speed.md"
     }
    ],
    "confounds": [
     "One session (LOCKED, post-swap). Small samples. No correctness check.",
-    "The 15K prompt was not measured. A 14K point (n = 3) is queued after the c1-anchor rerun.",
+    "The 15K prompt was not measured. The 14K point is measured in strata-nokq-14k: peak VRAM 7772 MiB (over the 7726 MiB line) and prefill 0.36x of llama.cpp.",
     "Desktop GPU with display overhead: idle use is about 466 MiB. Probes start only when desktop GPU use is low (15 s median)."
    ],
    "safety_notes": [
@@ -2691,148 +3220,105 @@
    ],
    "public_note": "Measured (locked mode, one session): with its int8 prompt kernels off, the Strata engine reads a 2K prompt at 69.5 tok/s against 162.4 tok/s on llama.cpp (0.43x). It decodes at 29.9 against 23.6 tok/s (1.27x), with 72.4% MTP draft acceptance. Peak VRAM is 7712 of 7726 MiB. The 15K prompt was not measured. No correctness check. No promotion: llama.cpp stays the default. Credit: see strata-replicate",
    "verdict": "no promotion; llama.cpp stays the default (Strata prefill below llama.cpp)"
+  },
+  {
+   "id": "strata-nokq-14k",
+   "tier": "inference",
+   "title": "Strata 14K prefill point with int8 prompt kernels off (35B MoE)",
+   "goal": "Measure the 14K prompt prefill point that strata-nokq-speed did not measure, against llama.cpp on the same 35B file, in locked mode.",
+   "prereqs": [
+    "strata-nokq-speed"
+   ],
+   "unlocks": [],
+   "test": "Config: the strata-nokq-boot frozen config (Strata with the int8 prompt kernels off (STRATA_MMQ_KQ=0), 16K context, 3 expert slots). Prefill at about a 14K prompt, n = 3 medians, with a paired llama.cpp arm on the same prompts at the same context. Fit rule: peak VRAM at most 7726 MiB.",
+   "metric": "14K prefill tok/s against llama.cpp, peak VRAM MiB.",
+   "target": "Target: prefill at or above 1.0x of llama.cpp with peak VRAM at most 7726 MiB would re-form strata-mtp-prefill. No promotion from this node alone.",
+   "status": "measured",
+   "result": [
+    {
+     "metric": "boot",
+     "value": "Boots at 16K context with 3 expert slots",
+     "source": "results/strata-nokq-14k.md"
+    },
+    {
+     "metric": "peak VRAM",
+     "value": "7772 MiB, over the 7726 MiB line: this fails the VRAM rule",
+     "source": "results/strata-nokq-14k.md"
+    },
+    {
+     "metric": "prefill, 14K prompt",
+     "value": "67.5 tok/s median of 2 complete runs (Strata) against 185.4 tok/s (llama.cpp): 0.36x. A third run aborted on VRAM at about 5,100 of 13,991 prompt tokens (n = 2 complete, 1 partial).",
+     "source": "results/strata-nokq-14k.md"
+    },
+    {
+     "metric": "verdict",
+     "value": "Measured negative. Ruling: no Strata node is re-formed. strata-replicate stays a negative for Strata default settings only. strata-mtp-prefill and c6s-confirm stay not formed: Strata prefill is 0.36x to 0.43x of llama.cpp, and at 14K Strata goes over the VRAM line. So there is no prefill gain to build on and no C6S config that fits. The 1.27x decode at 2K is recorded, but it is not sufficient alone. Examine this again only if a new pinned Strata release changes VRAM use or prefill.",
+     "source": "results/strata-nokq-14k.md"
+    }
+   ],
+   "confounds": [
+    "One session (LOCKED). Small samples. No correctness check.",
+    "Desktop GPU with display overhead: idle use is about 466 MiB.",
+    "About 15% GPU use from a process outside the lab during the run (desktop GPU with display overhead)."
+   ],
+   "safety_notes": [
+    "No power, clock or undervolt changes.",
+    "No firmware, VBIOS, ESP, BCD or NVRAM writes."
+   ],
+   "public_note": "Measured negative (locked mode): with its int8 prompt kernels off, the Strata engine boots the 35B at 16K with 3 expert slots, but at a 14K prompt its peak VRAM is 7772 MiB. This is over the 7726 MiB line, so it fails the VRAM rule. It reads the 14K prompt at 67.5 tok/s (median of 2 complete runs; a third run stopped on VRAM) against 185.4 tok/s on llama.cpp (0.36x). No Strata node is re-formed. Credit: see strata-replicate",
+   "verdict": "negative: peak VRAM over the 7726 MiB line, prefill 0.36x of llama.cpp"
   }
  ],
  "next_order": [
   {
    "rank": 1,
-   "id": "thinking-budget",
-   "reason": "In progress."
-  },
-  {
-   "rank": 2,
-   "id": "c1-anchor",
-   "reason": "Rerun of C1 on the held-out set: all 72 tasks, paired against the C0 rerun."
-  },
-  {
-   "rank": 3,
-   "id": "c2-confirm",
-   "reason": "Held until the C1 rerun pairs cleanly against C0."
-  },
-  {
-   "rank": 4,
-   "id": "agent-stack",
-   "reason": "C3 against C2 on the held-out set."
-  },
-  {
-   "rank": 5,
-   "id": "spec-ngram",
-   "reason": "Short run with no VRAM cost."
-  },
-  {
-   "rank": 6,
-   "id": "fit-map",
-   "reason": "Before parallel-slots: the largest slot count runs only if the fit map shows the KV fits. Also settles the model file check."
-  },
-  {
-   "rank": 7,
-   "id": "parallel-slots",
-   "reason": "Fixed context per slot; the largest slot count only if it fits."
-  },
-  {
-   "rank": 8,
-   "id": "c4-confirm",
-   "reason": "C4 against C3 on the held-out set."
-  },
-  {
-   "rank": 9,
-   "id": "quant-choice",
-   "reason": "Which quant to pick at full offload. It uses the fit-map limits."
-  },
-  {
-   "rank": 10,
-   "id": "dense-newer",
-   "reason": "Which newer small model to pick at full offload. It uses the fit-map limits."
-  },
-  {
-   "rank": 11,
-   "id": "c5-confirm",
-   "reason": "C5 against C4 on the held-out set."
-  },
-  {
-   "rank": 12,
-   "id": "offload-curve",
-   "reason": "Shows how much speed is lost for each layer in system RAM. Agent decode is 57.54 tok/s at full offload and 18.22 tok/s at -ngl 30."
-  },
-  {
-   "rank": 13,
-   "id": "moe-offload",
-   "reason": "Shows if a 35B MoE model is usable on an 8 GB card with its experts in system RAM. The WSL2 memory cap is now 24 GB (WSL2 reports 23 GiB)."
-  },
-  {
-   "rank": 14,
-   "id": "c6-confirm",
-   "reason": "C6 against C5 on the held-out set."
-  },
-  {
-   "rank": 15,
-   "id": "pause-handoff",
-   "reason": "Pause and start path of the prepared package (manual trigger)."
-  },
-  {
-   "rank": 16,
-   "id": "uptime-slo",
-   "reason": "Background observer: start it, then go on. It blocks nothing."
-  },
-  {
-   "rank": 17,
-   "id": "auto-pause-trigger",
-   "reason": "The watcher only logs games today. This makes it pause and start the server."
-  },
-  {
-   "rank": 18,
-   "id": "thermal-soak",
-   "reason": "C1, no request proxy, 4 h. Full offload runs at 203.1 W mean of a 220 W limit. Logging only."
-  },
-  {
-   "rank": 19,
-   "id": "watchdog-restart",
-   "reason": "Crash recovery with state restored. Back-off is expected to miss 30 s from kill 3 on."
-  },
-  {
-   "rank": 20,
-   "id": "driver-inventory",
-   "reason": "Read-only version inventory. Upgrade candidates are research entries only."
-  },
-  {
-   "rank": 21,
-   "id": "wh-per-pass",
-   "reason": "Free with each bench once power logging starts before task 1."
-  },
-  {
-   "rank": 22,
-   "id": "spec-draft",
-   "reason": "Bigger speed-up, but it costs VRAM."
-  },
-  {
-   "rank": 23,
    "id": "best-of-n",
    "reason": "Uses spare slots to lift the 0-pass roles."
   },
   {
-   "rank": 24,
+   "rank": 2,
+   "id": "watchdog-restart",
+   "reason": "Retest after a fix to slot saving and the restart back-off. The first run missed the target (2 of 10 under 30 s)."
+  },
+  {
+   "rank": 3,
+   "id": "wh-per-pass",
+   "reason": "Rerun in locked mode on C1-9B, against 1.91 Wh per pass from the 9B held-out confirm. The first comparison is void."
+  },
+  {
+   "rank": 4,
+   "id": "spec-draft",
+   "reason": "Requeued after a launcher change. Bigger speed-up, but it costs VRAM."
+  },
+  {
+   "rank": 5,
    "id": "agent-workers",
    "reason": "More jobs per hour if the CPU keeps up."
   },
   {
-   "rank": 25,
+   "rank": 6,
    "id": "fp16-workloads",
    "reason": "The only place the unlock pays. Unlocked-only numbers until locked-ab runs."
   },
   {
-   "rank": 26,
+   "rank": 7,
    "id": "bigger-class",
    "reason": "Capstone and C7 confirm against C6 (C6S is not formed)."
   },
   {
-   "rank": 27,
+   "rank": 8,
    "id": "useful-work-per-wh",
    "reason": "Capstone. Runs when its prereqs are measured."
   },
   {
-   "rank": 28,
+   "rank": 9,
    "id": "long-soak",
    "reason": "Last. 24 h on C1, no request proxy."
+  },
+  {
+   "rank": 10,
+   "id": "uptime-slo",
+   "reason": "Runs alongside now, indicative only. The target is judged on a clean 7-day window after this order is done."
   }
  ],
  "best_config": {
